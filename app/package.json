@@ -4,7 +4,8 @@
   "description": "CT5805701 Final Exam — Top 500 Supercomputers Three-Tier Web Application (Express 5 + Handlebars + HTMX 4.0.1 + MySQL 8)",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js",
+    "test": "node --test test/smoke.test.js"
   },
   "dependencies": {
     "bootstrap": "^5.3.3",

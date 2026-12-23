@@ -551,6 +551,19 @@ SELECT GROUP_CONCAT(SegmentName ORDER BY SegmentName) AS CanonicalSegments FROM 
 
 ## Task 5 — Deployment with Docker Compose
 
-- `Dockerfile` places the web application under `/app`.
-- `compose.yaml` configures MySQL 8 with a `healthcheck` and automatic schema/ETL initialization, plus the Node.js web service waiting on `condition: service_healthy`.
+- `.dockerignore` excludes `.git`, `node_modules`, `.env`, `app/test`, and local assets from the build context.
+- `Dockerfile` places the web application under `/app` and installs production dependencies cleanly via `npm ci --omit=dev`.
+- `compose.yaml` configures MySQL 8 (`healthcheck` + automatic schema/view/ETL initialization) and the Node.js web service (`depends_on: condition: service_healthy` + `healthcheck` probing `GET /health`).
+- Frontend assets (`htmx.org@4.0.1`, `bootstrap@5.3.3`, `bootstrap-icons@1.11.3`) are served locally under `/vendor/` so the app runs reliably even offline.
 - Uses default environment fallbacks so `git clone` followed by `docker compose up` starts cleanly without manual `.env` setup.
+
+### Testing & Verification
+
+With the Docker Compose stack running on `http://localhost:3000`:
+
+```bash
+cd app
+npm test
+```
+
+Runs the automated `node:test` smoke & security suite (`app/test/smoke.test.js`) verifying `/health`, security headers, offline `/vendor/` assets, HTMX 4.0.1 history restore, all 6 features, strict `400` validation against `NaN`/SQLi inputs, XSS escaping, and the friendly HTMX `404` page.

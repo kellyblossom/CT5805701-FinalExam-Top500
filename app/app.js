@@ -76,6 +76,16 @@ app.set('views', path.join(__dirname, 'views'));
 // Attach shared pool to app.locals for routes
 app.locals.pool = pool;
 
+// Health check endpoint for Docker Compose & uptime probes
+app.get('/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    return res.status(200).json({ status: 'ok', db: 'connected' });
+  } catch (err) {
+    return res.status(503).json({ status: 'error', db: 'disconnected' });
+  }
+});
+
 // Express 5 wildcard middleware: serve full shell on F5/direct load/history restore,
 // and serve HTMX fragment when HX-Request is present (and not a history restore).
 app.get(/.*/, (req, res, next) => {
