@@ -1,0 +1,54 @@
+name: top500-supercomputers
+
+networks:
+  top500_net:
+    driver: bridge
+
+volumes:
+  top500_mysql_data:
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --secure-file-priv=/var/lib/mysql-files
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-top500root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-top500}
+      MYSQL_USER: ${MYSQL_USER:-top500user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-top500pass}
+    volumes:
+      - top500_mysql_data:/var/lib/mysql
+      - ./data/data.tsv:/var/lib/mysql-files/data.tsv:ro
+      - ./db:/docker-entrypoint-initdb.d:ro
+    networks:
+      - top500_net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${MYSQL_USER:-top500user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-top500pass}
+      DB_NAME: ${MYSQL_DATABASE:-top500}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - top500_net

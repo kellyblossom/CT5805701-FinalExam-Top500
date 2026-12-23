@@ -10,7 +10,7 @@ cd FinalExam_Top500
 docker compose up
 ```
 
-Then open `http://localhost:3000` (port to be confirmed when `compose.yaml` is added in Task 5).
+Then open `http://localhost:3000` (override host port via `WEB_PORT` if needed).
 
 ---
 
@@ -478,7 +478,7 @@ DROP TABLE staging_top500;
 3. Select a **Country** → list of **Sites** in that country.
 4. Select a **Country** and **List** → ordered list of **Segments** and total **Cores** per segment.
 5. Select a **List** and search supercomputers with **Rank** in a range (`min` – `max`).
-6. *(Creative feature — to be confirmed and implemented in Commit 10.)*
+6. **Creative Feature — System Explorer, Multi-List History & Side-by-Side Comparison (`/systems`):** Active search across all 1,516 unique supercomputers, full historical progression (Rank delta, Rmax/Rpeak/Cores upgrades, Efficiency `Rmax/Rpeak %`, Site/Segment/Vendor changes across 2018–2026), and side-by-side comparison of any two machines.
 
 ---
 
