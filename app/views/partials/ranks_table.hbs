@@ -1,0 +1,51 @@
+{{#if error}}
+<div class="alert alert-warning mb-3"><i class="bi bi-exclamation-triangle me-2"></i>{{error}}</div>
+{{else}}
+<div class="panel">
+  <div class="panel-header">
+    <span><i class="bi bi-list-ol text-teal me-2"></i>{{selectedListLabel}} — Ranks #{{minRank}} to #{{maxRank}}</span>
+    <span class="small text-muted">Matched: <strong class="text-teal">{{fmtNum rows.length}}</strong></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="text-center">Rank</th>
+          <th>System / Spec</th>
+          <th>Manufacturer</th>
+          <th>Site / Country</th>
+          <th>Segment</th>
+          <th class="text-end">Rmax</th>
+          <th class="text-end">Rpeak</th>
+          <th class="text-end">Cores</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td class="text-center"><span class="rank-pill">#{{this.RankPos}}</span></td>
+          <td>
+            <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="fw-semibold text-decoration-none text-dark">
+              {{this.ComputerSpec}}
+            </a>
+            <div class="small text-muted">ID: {{this.SystemID}} • Year: {{this.YearAppear}}</div>
+          </td>
+          <td>{{this.ManufacturerName}}</td>
+          <td>
+            <div>{{this.SiteName}}</div>
+            <div class="small text-muted">{{this.CountryName}}</div>
+          </td>
+          <td><span class="badge bg-light text-dark border">{{this.SegmentName}}</span></td>
+          <td class="text-end font-monospace">{{fmtDecimal this.Rmax 1}}</td>
+          <td class="text-end font-monospace">{{fmtDecimal this.Rpeak 1}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.TotalCores}}</td>
+        </tr>
+        {{/each}}
+        {{^rows}}
+        <tr><td colspan="8" class="text-center text-muted py-4">No supercomputers found in that rank range.</td></tr>
+        {{/rows}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{/if}}

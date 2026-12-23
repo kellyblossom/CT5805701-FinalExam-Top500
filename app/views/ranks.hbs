@@ -1,0 +1,37 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">5. Search Supercomputers by Rank Range</h1>
+    <p class="page-subtitle">Pick a Top 500 list and enter a min–max rank window (1–500). Click any system to view its full multi-list history.</p>
+  </div>
+</div>
+
+<form class="filter-bar row g-3 align-items-end"
+      hx-get="/ranks/table"
+      hx-target="#ranks-results"
+      hx-trigger="submit, change from:select">
+  <div class="col-md-4">
+    <label class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
+    <select name="listId" class="form-select form-select-sm">
+      {{#each lists}}
+      <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
+      {{/each}}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small fw-semibold text-muted mb-1">Min Rank (1–500)</label>
+    <input type="number" name="minRank" value="{{minRank}}" min="1" max="500" class="form-control form-control-sm" required />
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small fw-semibold text-muted mb-1">Max Rank (1–500)</label>
+    <input type="number" name="maxRank" value="{{maxRank}}" min="1" max="500" class="form-control form-control-sm" required />
+  </div>
+  <div class="col-md-2">
+    <button type="submit" class="btn btn-teal btn-sm w-100">
+      <i class="bi bi-search me-1"></i>Search
+    </button>
+  </div>
+</form>
+
+<div id="ranks-results">
+  {{> ranks_table}}
+</div>

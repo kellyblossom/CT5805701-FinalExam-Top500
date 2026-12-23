@@ -122,6 +122,7 @@ app.get('/overview', async (req, res, next) => {
 });
 
 // Feature routers will be mounted below in atomic commits (Req 1–6)
+app.use('/ranks', require('./routes/ranks'));
 app.use('/segments', require('./routes/segments'));
 app.use('/sites', require('./routes/sites'));
 app.use('/continents', require('./routes/continents'));
