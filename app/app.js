@@ -1,0 +1,146 @@
+const path = require('path');
+const express = require('express');
+const { engine } = require('express-handlebars');
+const { pool, PORT, formatListLabel } = require('./config');
+
+const app = express();
+
+// Parse form bodies before mounting routes (Express 5 requirement)
+app.use(express.urlencoded({ extended: false }));
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Configure Handlebars with defaultLayout: false so HTMX routes return fragments cleanly
+app.engine('hbs', engine({
+  extname: '.hbs',
+  defaultLayout: false,
+  partialsDir: path.join(__dirname, 'views', 'partials'),
+  helpers: {
+    fmtNum: (val) => {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+      return Number(val).toLocaleString('en-US');
+    },
+    fmtDecimal: (val, digits = 1) => {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+      const d = typeof digits === 'number' ? digits : 1;
+      return Number(val).toLocaleString('en-US', {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    },
+    fmtInt: (val) => {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+      return Math.round(Number(val)).toLocaleString('en-US');
+    },
+    eq: (a, b) => String(a) === String(b),
+    pct: (part, total) => {
+      const p = Number(part);
+      const t = Number(total);
+      if (!t || Number.isNaN(p) || Number.isNaN(t)) return '0.0';
+      return ((p / t) * 100).toFixed(1);
+    },
+    rankDelta: (curr, prev) => {
+      if (prev === null || prev === undefined) return 'NEW';
+      const diff = Number(prev) - Number(curr);
+      if (diff > 0) return `▲ +${diff}`;
+      if (diff < 0) return `▼ ${diff}`;
+      return '—';
+    },
+    rankDeltaClass: (curr, prev) => {
+      if (prev === null || prev === undefined) return 'badge-new';
+      const diff = Number(prev) - Number(curr);
+      if (diff > 0) return 'badge-up';
+      if (diff < 0) return 'badge-down';
+      return 'badge-flat';
+    },
+    listLabel: (listId, year, month) => formatListLabel(listId, year, month)
+  }
+}));
+app.set('view engine', 'hbs');
+app.set('views', path.join(__dirname, 'views'));
+
+// Attach shared pool to app.locals for routes
+app.locals.pool = pool;
+
+// Express 5 wildcard middleware: serve full shell on F5/direct load/history restore,
+// and serve HTMX fragment when HX-Request is present (and not a history restore).
+app.get(/.*/, (req, res, next) => {
+  if (req.path.startsWith('/public/') || req.path === '/style.css' || req.path === '/favicon.ico') {
+    return next();
+  }
+  const isHtmx = req.get('HX-Request');
+  const isHistoryRestore = req.get('HX-History-Restore-Request');
+  if (isHtmx && !isHistoryRestore) {
+    return next();
+  }
+  const where = req.originalUrl === '/' ? '/overview' : req.originalUrl;
+  return res.render('index', { where });
+});
+
+// Root fragment overview dashboard
+app.get('/overview', async (req, res, next) => {
+  try {
+    const [[counts]] = await pool.query(`
+      SELECT
+        (SELECT COUNT(*) FROM Rankings)      AS totalRankings,
+        (SELECT COUNT(*) FROM Systems)       AS totalSystems,
+        (SELECT COUNT(*) FROM Lists)         AS totalLists,
+        (SELECT COUNT(*) FROM Countries)     AS totalCountries,
+        (SELECT COUNT(*) FROM Sites)         AS totalSites,
+        (SELECT COUNT(*) FROM Regions)       AS totalRegions,
+        (SELECT COUNT(*) FROM Continents)    AS totalContinents,
+        (SELECT COUNT(*) FROM Manufacturers) AS totalManufacturers,
+        (SELECT COUNT(*) FROM Segments)      AS totalSegments
+    `);
+    const [[latest]] = await pool.query(`
+      SELECT ListID, ListYear, ListMonth
+      FROM Lists
+      ORDER BY ListYear DESC, ListMonth DESC
+      LIMIT 1
+    `);
+    const [top5] = await pool.query(`
+      SELECT r.RankPos, r.SystemID, r.ComputerSpec, r.Rmax, r.Rpeak, r.TotalCores,
+             c.CountryName, s.SiteName, seg.SegmentName
+      FROM Rankings r
+      JOIN Sites s      ON s.SiteID      = r.SiteID
+      JOIN Countries c  ON c.CountryID   = s.CountryID
+      JOIN Segments seg ON seg.SegmentID = r.SegmentID
+      WHERE r.ListID = ?
+      ORDER BY r.RankPos ASC
+      LIMIT 5
+    `, [latest.ListID]);
+
+    res.render('overview', {
+      counts,
+      latestLabel: formatListLabel(latest.ListID, latest.ListYear, latest.ListMonth),
+      latestListId: latest.ListID,
+      top5
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Feature routers will be mounted below in atomic commits (Req 1–6)
+
+// Central error handler
+app.use((err, req, res, next) => {
+  console.error('[Top500 Error]', err);
+  res.status(500).send(
+    `<div class="alert alert-danger m-3"><strong>Server Error:</strong> Unable to process request. Please try again.</div>`
+  );
+});
+
+async function start() {
+  try {
+    await pool.query('SELECT 1');
+    console.log('MySQL pool verified (SELECT 1 OK).');
+  } catch (err) {
+    console.warn('Warning: initial DB check failed:', err.message);
+  }
+  app.listen(PORT, () => {
+    console.log(`Top 500 Supercomputers app listening on http://localhost:${PORT}`);
+  });
+}
+
+start();
