@@ -1,0 +1,24 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">2. Supercomputer Count by Continent (Descending)</h1>
+    <p class="page-subtitle">Select a publication list to see how many Top 500 systems each continent hosts, sorted highest to lowest.</p>
+  </div>
+</div>
+
+<form class="filter-bar row g-3 align-items-end"
+      hx-get="/continents/table"
+      hx-target="#continents-results"
+      hx-trigger="change, submit">
+  <div class="col-md-5">
+    <label class="form-label small fw-semibold text-muted mb-1">Select Top 500 List</label>
+    <select name="listId" class="form-select form-select-sm">
+      {{#each lists}}
+      <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
+      {{/each}}
+    </select>
+  </div>
+</form>
+
+<div id="continents-results">
+  {{> continents_table}}
+</div>

@@ -1,0 +1,39 @@
+<div class="panel">
+  <div class="panel-header">
+    <span><i class="bi bi-bar-chart-steps text-teal me-2"></i>{{selectedListLabel}}</span>
+    <span class="small text-muted">Total Systems: <strong class="text-teal">{{fmtNum totalCount}}</strong></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Continent</th>
+          <th class="text-end">Supercomputers</th>
+          <th class="text-end">Share (%)</th>
+          <th style="width: 24%;">Distribution</th>
+          <th class="text-end">Sum Rpeak</th>
+          <th class="text-end">Total Cores</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td class="fw-semibold">{{this.ContinentName}}</td>
+          <td class="text-end font-monospace fw-bold text-teal">{{fmtNum this.SystemCount}}</td>
+          <td class="text-end font-monospace">{{this.sharePct}}%</td>
+          <td>
+            <div class="share-track" title="{{this.sharePct}}%">
+              <div class="share-fill" style="width: {{this.sharePct}}%;"></div>
+            </div>
+          </td>
+          <td class="text-end font-monospace">{{fmtDecimal this.TotalRpeak 1}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.TotalCores}}</td>
+        </tr>
+        {{/each}}
+        {{^rows}}
+        <tr><td colspan="6" class="text-center text-muted py-4">No continent data found for the selected list.</td></tr>
+        {{/rows}}
+      </tbody>
+    </table>
+  </div>
+</div>
