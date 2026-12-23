@@ -1,0 +1,84 @@
+<div class="page-header">
+  <div>
+    <a href="/systems" hx-push-url="true" class="small text-teal text-decoration-none">
+      <i class="bi bi-arrow-left me-1"></i>Back to System Explorer
+    </a>
+    <h1 class="page-title mt-1">{{summary.LatestComputer}}</h1>
+    <p class="page-subtitle">
+      SystemID: <strong>{{summary.SystemID}}</strong> • {{summary.SiteName}} ({{summary.CountryName}}) • {{summary.ManufacturerName}} •
+      <span class="badge bg-light text-dark border">{{summary.SegmentName}}</span>
+    </p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Best Rank</div>
+      <div class="kpi-value">#{{summary.BestRank}}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">List Appearances</div>
+      <div class="kpi-value">{{summary.Appearances}}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Peak Rmax</div>
+      <div class="kpi-value" style="font-size: 1.1rem;">{{fmtDecimal summary.PeakRmax 1}}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Efficiency (Rmax/Rpeak)</div>
+      <div class="kpi-value">{{summary.EfficiencyPct}}%</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span><i class="bi bi-clock-history text-teal me-2"></i>Multi-List Historical Progression (Newest First)</span>
+    <span class="small text-muted">First Year Appear: <strong>{{summary.FirstYearAppear}}</strong></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>List</th>
+          <th class="text-center">Rank</th>
+          <th class="text-center">Change</th>
+          <th class="text-end">Rmax</th>
+          <th class="text-end">Rpeak</th>
+          <th class="text-end">Eff. %</th>
+          <th class="text-end">Cores</th>
+          <th>Manufacturer / Segment</th>
+          <th>Site</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each history}}
+        <tr>
+          <td class="text-nowrap fw-semibold">{{this.ListLabel}}</td>
+          <td class="text-center"><span class="rank-pill">#{{this.RankPos}}</span></td>
+          <td class="text-center"><span class="{{rankDeltaClass this.RankPos this.PrevRank}}">{{rankDelta this.RankPos this.PrevRank}}</span></td>
+          <td class="text-end font-monospace">{{fmtDecimal this.Rmax 1}}</td>
+          <td class="text-end font-monospace">{{fmtDecimal this.Rpeak 1}}</td>
+          <td class="text-end font-monospace">{{this.EfficiencyPct}}%</td>
+          <td class="text-end font-monospace">{{fmtNum this.TotalCores}}</td>
+          <td>
+            <div>{{this.ManufacturerName}}</div>
+            <div class="small text-muted">{{this.SegmentName}}</div>
+          </td>
+          <td>
+            <div>{{this.SiteName}}</div>
+            <div class="small text-muted">{{this.CountryName}}</div>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>

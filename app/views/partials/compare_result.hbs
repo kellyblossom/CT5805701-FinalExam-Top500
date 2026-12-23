@@ -1,0 +1,71 @@
+{{#if error}}
+<div class="alert alert-warning mb-0">{{error}}</div>
+{{else}}
+<div class="table-responsive">
+  <table class="table table-bordered align-middle mb-0">
+    <thead>
+      <tr>
+        <th style="width: 22%;">Metric</th>
+        <th style="width: 39%;">
+          <a href="/systems/{{a.SystemID}}" hx-push-url="true" class="text-decoration-none text-teal">{{a.LatestComputer}}</a>
+          <div class="small text-muted fw-normal">ID: {{a.SystemID}} • {{a.CountryName}}</div>
+        </th>
+        <th style="width: 39%;">
+          <a href="/systems/{{b.SystemID}}" hx-push-url="true" class="text-decoration-none text-teal">{{b.LatestComputer}}</a>
+          <div class="small text-muted fw-normal">ID: {{b.SystemID}} • {{b.CountryName}}</div>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="fw-semibold">Best Historical Rank</td>
+        <td class="font-monospace"><span class="rank-pill">#{{a.BestRank}}</span> <span class="small text-muted">({{a.Appearances}} lists)</span></td>
+        <td class="font-monospace"><span class="rank-pill">#{{b.BestRank}}</span> <span class="small text-muted">({{b.Appearances}} lists)</span></td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Peak Rmax</td>
+        <td>
+          <div class="font-monospace fw-bold mb-1">{{fmtDecimal a.PeakRmax 1}}</div>
+          <div class="share-track"><div class="share-fill" style="width: {{pct a.PeakRmax maxRmax}}%;"></div></div>
+        </td>
+        <td>
+          <div class="font-monospace fw-bold mb-1">{{fmtDecimal b.PeakRmax 1}}</div>
+          <div class="share-track"><div class="share-fill" style="width: {{pct b.PeakRmax maxRmax}}%;"></div></div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Peak Rpeak</td>
+        <td>
+          <div class="font-monospace mb-1">{{fmtDecimal a.PeakRpeak 1}}</div>
+          <div class="share-track"><div class="share-fill" style="width: {{pct a.PeakRpeak maxRpeak}}%;"></div></div>
+        </td>
+        <td>
+          <div class="font-monospace mb-1">{{fmtDecimal b.PeakRpeak 1}}</div>
+          <div class="share-track"><div class="share-fill" style="width: {{pct b.PeakRpeak maxRpeak}}%;"></div></div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Peak Total Cores</td>
+        <td>
+          <div class="font-monospace mb-1">{{fmtNum a.PeakCores}}</div>
+          <div class="share-track"><div class="share-fill" style="width: {{pct a.PeakCores maxCores}}%;"></div></div>
+        </td>
+        <td>
+          <div class="font-monospace mb-1">{{fmtNum b.PeakCores}}</div>
+          <div class="share-track"><div class="share-fill" style="width: {{pct b.PeakCores maxCores}}%;"></div></div>
+        </td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Efficiency (Rmax / Rpeak)</td>
+        <td class="font-monospace fw-semibold">{{a.EfficiencyPct}}%</td>
+        <td class="font-monospace fw-semibold">{{b.EfficiencyPct}}%</td>
+      </tr>
+      <tr>
+        <td class="fw-semibold">Site / Segment / Vendor</td>
+        <td>{{a.SiteName}} <span class="badge bg-light text-dark border">{{a.SegmentName}}</span><div class="small text-muted">{{a.ManufacturerName}}</div></td>
+        <td>{{b.SiteName}} <span class="badge bg-light text-dark border">{{b.SegmentName}}</span><div class="small text-muted">{{b.ManufacturerName}}</div></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{{/if}}
