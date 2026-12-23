@@ -1,128 +1,245 @@
+/* ============================================================================
+   Top500-Sync — True Pastel Mint Green (#8FD9C4) × Vintage Coquette Theme
+   Inherited directly from Build-Sync design system
+   ============================================================================ */
+
 :root {
-  --bg-page: #f1f5f9;
-  --bg-sidebar: #0f2933;
-  --bg-sidebar-hover: #183e4d;
-  --accent: #0f766e;
-  --accent-light: #e6f4f1;
-  --accent-dark: #0b5a54;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
-  --border-soft: #e2e8f0;
+  --bs-primary: #8fd9c4;
+  --bs-primary-rgb: 143, 217, 196;
+  --bs-secondary: #76bfa9;
+  --bs-success: #6bc4aa;
+  --bs-info: #a8e4d3;
+  --bs-warning: #f2c6d4;
+  --bs-danger: #d4899b;
+  --bs-dark: #255a4f;
+  --bs-light: #f4fcf9;
+
+  --mint-star: #8fd9c4;
+  --mint-mid: #6ec7ae;
+  --mint-soft: #b6eadb;
+  --mint-mist: #e3f8f1;
+  --mint-canvas: #f5fdfb;
+  --mint-ink: #1e4a41;
+  --mint-muted: #50756c;
+  --mint-border: #cdeee4;
+  --coq-blush: #fae7ed;
+  --coq-rose: #f2c6d4;
+  --coq-rose-deep: #c98598;
 }
 
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  background: var(--bg-page);
-  color: var(--text-main);
-}
-
-.app-shell {
-  display: flex;
+  background-color: var(--mint-canvas) !important;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(143, 217, 196, 0.32) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(242, 198, 212, 0.34) 0%, transparent 40%),
+    radial-gradient(circle at 50% 95%, rgba(182, 234, 219, 0.38) 0%, transparent 46%);
+  color: var(--mint-ink);
+  font-family: "Quicksand", "Segoe UI", system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.01em;
   min-height: 100vh;
 }
 
-/* Sidebar */
-.sidebar {
-  width: 256px;
-  flex-shrink: 0;
-  background: var(--bg-sidebar);
-  color: #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
+h1, h2, h3, h4, h5, .navbar-brand, .display-6, .page-title {
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  letter-spacing: 0.015em;
 }
 
-.brand-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 20px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.brand-icon {
-  font-size: 1.75rem;
-  color: #5eead4;
-}
-.brand-title {
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: 0.05em;
-  color: #fff;
-  line-height: 1.1;
-}
-.brand-sub {
-  font-size: 0.72rem;
-  color: #94a3b8;
+/* Header & Navigation — True #8FD9C4 Pastel Mint with Crisp Deep-Mint Ink */
+.marketplace-header {
+  background: linear-gradient(135deg, #7fd0b9 0%, #8fd9c4 52%, #a8e4d3 100%) !important;
+  color: var(--mint-ink) !important;
+  border-bottom: 3px double rgba(242, 198, 212, 0.92);
 }
 
-.nav-list {
-  padding: 12px 10px;
-  flex: 1;
-  overflow-y: auto;
+.marketplace-utility {
+  background: #6cc4ab !important;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.58);
+  font-size: 0.8rem;
 }
-.nav-section {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #64748b;
-  padding: 12px 10px 4px;
+
+.marketplace-utility a {
+  color: #163d35 !important;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.marketplace-utility a:hover {
+  color: #ffffff !important;
+}
+
+.navbar-brand {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--mint-ink) !important;
+  text-decoration: none;
+}
+
+.marketplace-header nav a {
+  color: var(--mint-ink) !important;
+  font-weight: 600;
+  padding: 0.22rem 0.58rem;
+  font-size: 0.86rem;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.marketplace-header nav a:hover {
+  background-color: rgba(255, 255, 255, 0.58);
+  color: #12362f !important;
+}
+
+/* Search Bar — Pure Ivory with Coquette Blush Button */
+.marketplace-search .form-control {
+  background-color: #ffffff;
+  color: var(--mint-ink);
+  border: 0;
+  border-radius: 999px 0 0 999px !important;
+  padding-left: 1.2rem;
+}
+
+.marketplace-search .form-control:focus {
+  box-shadow: 0 0 0 0.2rem rgba(242, 198, 212, 0.45);
+}
+
+.marketplace-search .btn {
+  border-color: var(--coq-rose) !important;
+  background: var(--coq-rose) !important;
+  color: var(--mint-ink) !important;
+  border-radius: 0 999px 999px 0 !important;
   font-weight: 700;
 }
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  color: #cbd5e1;
-  text-decoration: none;
-  font-size: 0.9rem;
+
+.marketplace-search .btn:hover {
+  background: #e9b2c4 !important;
+}
+
+/* Hero & Promo Cards — Generous Auto-Height + Star #8FD9C4 Pastel Mint */
+.marketplace-featured-row {
+  height: auto;
+  align-items: stretch;
+}
+
+.marketplace-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 270px;
+  height: 100%;
+  background: linear-gradient(120deg, #74ccb3 0%, #8fd9c4 56%, #bcece0 100%) !important;
+  color: var(--mint-ink) !important;
+  border-radius: 22px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 28px rgba(110, 199, 174, 0.24);
+}
+
+.marketplace-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(143, 217, 196, 0.96) 0%, rgba(143, 217, 196, 0.80) 54%, rgba(188, 236, 224, 0.14) 100%);
+  pointer-events: none;
+}
+
+.hero-image {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 60%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.marketplace-hero > div {
+  position: relative;
+  z-index: 1;
+}
+
+.marketplace-hero .hero-eyebrow {
+  color: #25574d;
+  letter-spacing: 0.1em;
+}
+
+.marketplace-hero h1 {
+  color: var(--mint-ink) !important;
+  font-weight: 700;
+}
+
+.marketplace-hero .hero-sub {
+  color: #2c6156;
   font-weight: 500;
-  margin-bottom: 2px;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.nav-item:hover {
-  background: var(--bg-sidebar-hover);
-  color: #fff;
-}
-.nav-item i {
-  font-size: 1rem;
-  color: #5eead4;
 }
 
-.sidebar-footer {
-  padding: 14px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.75rem;
+.marketplace-promo {
+  position: relative;
+  overflow: hidden;
+  min-height: 128px;
+  flex: 1 1 0;
+  background: linear-gradient(125deg, #f2c6d4 0%, #f9dee6 100%) !important;
+  color: #5b2e3d !important;
+  border-radius: 20px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 8px 20px rgba(242, 198, 212, 0.28);
+  text-decoration: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-/* Main Area */
-.content-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.marketplace-promo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(201, 133, 152, 0.30);
 }
 
-.topbar {
-  background: #fff;
-  border-bottom: 1px solid var(--border-soft);
-  padding: 10px 28px;
-  display: flex;
+.marketplace-promo-alt {
+  background: linear-gradient(125deg, #8fd9c4 0%, #bcece0 100%) !important;
+  color: var(--mint-ink) !important;
+  box-shadow: 0 8px 20px rgba(143, 217, 196, 0.26);
+}
+
+.marketplace-promo-alt:hover {
+  box-shadow: 0 12px 26px rgba(110, 199, 174, 0.32);
+}
+
+/* Quick Links Ribbon Bar — Airy Mint-Lace Card */
+.quick-links-ribbon {
+  background: #ffffff !important;
+  border: 1px solid var(--mint-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 24px rgba(143, 217, 196, 0.14) !important;
+}
+
+.marketplace-shortcut {
+  color: var(--mint-ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.marketplace-shortcut .shortcut-icon {
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  border: 1.5px dashed #e5b3c4 !important;
+  border-radius: 50% !important;
+  color: #2a6e60 !important;
+  background: linear-gradient(145deg, #ffffff, #e6faf4) !important;
+  font-size: 1.35rem;
+  transition: all 0.18s ease;
 }
 
-.main-canvas {
-  padding: 24px 28px 40px;
-  max-width: 1400px;
-  width: 100%;
+.marketplace-shortcut:hover .shortcut-icon {
+  background: var(--mint-star) !important;
+  color: var(--mint-ink) !important;
+  border-style: solid !important;
+  border-color: var(--coq-rose) !important;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 14px rgba(143, 217, 196, 0.35);
 }
 
+/* Page Headings */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -131,146 +248,245 @@ body {
   margin-bottom: 18px;
   flex-wrap: wrap;
 }
+
 .page-title {
-  font-size: 1.5rem;
+  font-size: 1.95rem;
   font-weight: 700;
-  color: #0f2933;
+  color: var(--mint-ink);
   margin: 0;
+  line-height: 1.15;
 }
+
 .page-subtitle {
   margin: 4px 0 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
+  color: var(--mint-muted);
+  font-size: 0.93rem;
 }
 
-/* Utility Colors */
-.bg-teal-soft { background: var(--accent-light); }
-.text-teal { color: var(--accent) !important; }
-.btn-teal {
-  background: var(--accent);
-  color: #fff;
-  border: 1px solid var(--accent);
-}
-.btn-teal:hover { background: var(--accent-dark); color: #fff; }
-.btn-outline-teal {
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  background: transparent;
-}
-.btn-outline-teal:hover {
-  background: var(--accent);
-  color: #fff;
+/* Utility & Semantic Pastel Colors */
+.bg-teal-soft { background: var(--mint-mist) !important; }
+.text-teal { color: #24685a !important; }
+.text-muted { color: var(--mint-muted) !important; }
+.text-rose-deep { color: #8c455b !important; }
+
+/* Soft Coquette Pill Buttons */
+.btn {
+  border-radius: 999px !important;
+  font-weight: 600;
+  transition: all 0.18s ease;
 }
 
-/* KPI Cards */
+.btn-teal, .btn-primary {
+  background-color: var(--mint-star) !important;
+  border-color: #77cbb3 !important;
+  color: var(--mint-ink) !important;
+}
+
+.btn-teal:hover, .btn-primary:hover {
+  background-color: #75cab2 !important;
+  border-color: #61bfa4 !important;
+  color: #143a33 !important;
+}
+
+.btn-outline-teal, .btn-outline-primary {
+  color: #24685a !important;
+  border: 1.5px solid #77cbb3 !important;
+  background-color: #ffffff;
+}
+
+.btn-outline-teal:hover, .btn-outline-primary:hover {
+  background-color: var(--mint-star) !important;
+  color: var(--mint-ink) !important;
+}
+
+.btn-coq-rose, .btn-warning {
+  background-color: var(--coq-rose) !important;
+  border-color: #e9b4c5 !important;
+  color: #4f2534 !important;
+}
+
+.btn-coq-rose:hover, .btn-warning:hover {
+  background-color: #e6b0c2 !important;
+  border-color: #d99bb0 !important;
+  color: #3f1b28 !important;
+}
+
+/* Welcome Context Banner (like Build-Sync dashboard.hbs) */
+.welcome-banner {
+  background: #ffffff;
+  border: 1px solid var(--mint-border);
+  border-left: 5px solid var(--coq-rose) !important;
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(143, 217, 196, 0.13);
+}
+
+/* KPI Cards — Soft Pastel Semantic Palette */
 .kpi-card {
-  background: #fff;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  padding: 14px 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: #ffffff;
+  border: 1px solid var(--mint-border);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 6px 18px rgba(143, 217, 196, 0.14);
+  height: 100%;
+  text-align: center;
 }
+
+.kpi-mint  { background: linear-gradient(150deg, #8fd9c4 0%, #aee5d5 100%); border-color: #7ccfb7; }
+.kpi-mist  { background: linear-gradient(150deg, #c2efe2 0%, #dff8f0 100%); border-color: #a9e4d3; }
+.kpi-blush { background: linear-gradient(150deg, #fae7ed 0%, #f4ccd8 100%); border-color: #ecc0ce; }
+.kpi-sage  { background: linear-gradient(150deg, #b8ebd9 0%, #d8f5ea 100%); border-color: #9edec9; }
+
 .kpi-label {
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
-  font-weight: 600;
+  color: #2d5f54;
+  font-weight: 700;
 }
+
+.kpi-blush .kpi-label, .kpi-blush .kpi-value { color: #5b2e3d; }
+
 .kpi-value {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--accent);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--mint-ink);
   margin-top: 2px;
+  line-height: 1.1;
 }
 
 /* Feature Launch Cards */
 .feature-card {
   display: block;
   height: 100%;
-  background: #fff;
-  border: 1px solid var(--border-soft);
-  border-left: 4px solid var(--accent);
-  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--mint-border);
+  border-left: 4px solid var(--mint-star);
+  border-radius: 18px;
   padding: 16px 18px;
   text-decoration: none;
   color: inherit;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 6px 18px rgba(143, 217, 196, 0.12);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
+
 .feature-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(15, 41, 51, 0.08);
+  box-shadow: 0 10px 24px rgba(143, 217, 196, 0.24);
+  border-left-color: var(--mint-mid);
 }
+
 .feature-card-accent {
-  border-left-color: #0284c7;
-  background: linear-gradient(180deg, #f0f9ff 0%, #fff 100%);
+  border-left-color: var(--coq-rose-deep);
+  background: linear-gradient(180deg, #fdf3f6 0%, #ffffff 100%);
 }
+
 .feature-num {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--accent);
+  color: #2b7566;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.feature-card-accent .feature-num { color: #0284c7; }
-.feature-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin: 4px 0 6px;
-  color: #0f172a;
-}
-.feature-desc {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  letter-spacing: 0.06em;
 }
 
-/* Panels & Tables */
-.panel {
-  background: #fff;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+.feature-card-accent .feature-num { color: #8c455b; }
+
+.feature-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.28rem;
+  font-weight: 700;
+  margin: 4px 0 6px;
+  color: var(--mint-ink);
 }
+
+.feature-desc {
+  font-size: 0.86rem;
+  color: var(--mint-muted);
+}
+
+/* Panels, Filter Bars & Tables */
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--mint-border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(143, 217, 196, 0.13);
+}
+
 .panel-header {
-  padding: 12px 18px;
-  background: #f8fafc;
-  border-bottom: 1px solid var(--border-soft);
+  padding: 13px 20px;
+  background: linear-gradient(90deg, #e7f9f3 0%, #f5fdfb 100%);
+  border-bottom: 1px dashed rgba(143, 217, 196, 0.75);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-weight: 700;
-  color: #0f2933;
+  color: var(--mint-ink);
 }
+
 .filter-bar {
-  background: #fff;
-  border: 1px solid var(--border-soft);
+  background: #ffffff;
+  border: 1px solid var(--mint-border);
+  border-radius: 18px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 18px rgba(143, 217, 196, 0.11);
+}
+
+.form-control,
+.form-select {
+  background-color: #ffffff;
+  border: 1px solid #bfe8dc;
   border-radius: 12px;
-  padding: 14px 18px;
-  margin-bottom: 16px;
+  color: var(--mint-ink);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #74cbb2;
+  box-shadow: 0 0 0 0.22rem rgba(143, 217, 196, 0.35);
+}
+
+.table {
+  --bs-table-bg: #ffffff;
+  --bs-table-hover-bg: #effbf7;
+  border-color: var(--mint-border);
 }
 
 .table thead th {
   font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #475569;
-  background: #f8fafc;
-  border-bottom: 1px solid var(--border-soft);
-  padding: 10px 14px;
+  color: var(--mint-ink);
+  background: #dff6ef;
+  border-bottom: 1px solid #b6eadb;
+  padding: 11px 14px;
+  font-weight: 700;
 }
+
 .table tbody td {
   padding: 10px 14px;
-  font-size: 0.88rem;
+  font-size: 0.89rem;
+  color: var(--mint-ink);
+}
+
+/* Badges & Rank Pills — Satin Ribbon Style */
+.badge {
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .rank-pill {
   display: inline-block;
-  min-width: 44px;
-  padding: 2px 8px;
+  min-width: 46px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--accent-light);
-  color: var(--accent);
+  background: var(--mint-mist);
+  border: 1px solid #a8e4d3;
+  color: var(--mint-ink);
   font-weight: 700;
   font-size: 0.82rem;
 }
@@ -281,29 +497,50 @@ body {
   min-width: 90px;
   height: 10px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: #e6f6f1;
   overflow: hidden;
+  border: 1px solid #cdeee4;
 }
+
 .share-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0f766e, #14b8a6);
+  background: linear-gradient(90deg, #6ec7ae, #8fd9c4);
 }
 
 /* Rank Delta Badges */
-.badge-up { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
-.badge-down { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
-.badge-new { background: #e0f2fe; color: #075985; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
-.badge-flat { background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 0.75rem; }
+.badge-up   { background: #dff8ee; color: #1e4a41; border: 1px solid #8fd9c4; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+.badge-down { background: #fae7ed; color: #6b2f41; border: 1px solid #f2c6d4; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+.badge-new  { background: #e3f8f1; color: #24685a; border: 1px solid #a8e4d3; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+.badge-flat { background: #f1fbf8; color: #50756c; border: 1px solid #cdeee4; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 0.75rem; }
+
+/* Alerts */
+.alert-warning {
+  background-color: #fcf0f4;
+  color: #6b3545;
+  border: 1px solid #f0c9d5;
+  border-radius: 14px;
+}
+
+.alert-danger {
+  background-color: #fae7ed;
+  color: #5b2635;
+  border: 1px solid #e29eb0;
+  border-radius: 14px;
+}
+
+/* Footer */
+footer.border-top {
+  border-top: 2px double var(--mint-border) !important;
+  color: var(--mint-muted) !important;
+}
 
 /* HTMX loading indicator */
 .htmx-indicator { display: none; }
 .htmx-request .htmx-indicator,
 .htmx-request.htmx-indicator { display: inline-flex; align-items: center; }
 
-@media (max-width: 900px) {
-  .app-shell { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: static; }
-  .nav-list { display: flex; flex-wrap: wrap; gap: 4px; }
-  .nav-section { display: none; }
+@media (max-width: 991.98px) {
+  .marketplace-hero { min-height: 220px; }
+  .hero-image { width: 48%; opacity: 0.65; }
 }

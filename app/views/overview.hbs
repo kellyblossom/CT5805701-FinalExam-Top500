@@ -1,46 +1,65 @@
-<div class="page-header">
-  <div>
-    <h1 class="page-title">Top 500 Supercomputers Overview</h1>
-    <p class="page-subtitle">Normalized 3NF MySQL warehouse covering 18 semi-annual lists (2018–2026). Latest: <strong>{{latestLabel}}</strong></p>
+<!-- Welcome Context Banner (Build-Sync style) -->
+<div class="welcome-banner p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h2 class="fw-bold mb-1" style="color: #1e4a41;">Top 500 Supercomputers Overview</h2>
+      <p class="text-muted mb-3">
+        Normalized 3NF MySQL warehouse covering 18 semi-annual lists (2018–2026) &bull; Latest snapshot: <strong>{{latestLabel}}</strong>
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/regions" hx-push-url="true" class="btn btn-primary btn-sm px-3">
+          <i class="bi bi-globe-americas me-1"></i>Rpeak by Region
+        </a>
+        <a href="/continents" hx-push-url="true" class="btn btn-outline-teal btn-sm px-3">
+          <i class="bi bi-bar-chart-steps me-1"></i>By Continent
+        </a>
+        <a href="/ranks" hx-push-url="true" class="btn btn-coq-rose btn-sm px-3">
+          <i class="bi bi-search me-1"></i>Rank Range Search
+        </a>
+        <a href="/systems" hx-push-url="true" class="btn btn-outline-teal btn-sm px-3">
+          <i class="bi bi-clock-history me-1"></i>Systems &amp; Compare
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 
-<!-- KPI Summary Cards -->
+<!-- Pastel Semantic KPI Cards -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="kpi-card">
-      <div class="kpi-label">Rankings</div>
+    <div class="kpi-card kpi-mint">
       <div class="kpi-value">{{fmtNum counts.totalRankings}}</div>
+      <div class="kpi-label">Rankings</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="kpi-card">
-      <div class="kpi-label">Systems</div>
+    <div class="kpi-card kpi-mist">
       <div class="kpi-value">{{fmtNum counts.totalSystems}}</div>
+      <div class="kpi-label">Systems</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="kpi-card">
-      <div class="kpi-label">Lists</div>
+    <div class="kpi-card kpi-blush">
       <div class="kpi-value">{{fmtNum counts.totalLists}}</div>
+      <div class="kpi-label">Lists</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="kpi-card">
-      <div class="kpi-label">Countries</div>
+    <div class="kpi-card kpi-sage">
       <div class="kpi-value">{{fmtNum counts.totalCountries}}</div>
+      <div class="kpi-label">Countries</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="kpi-card">
-      <div class="kpi-label">Sites</div>
+    <div class="kpi-card kpi-mist">
       <div class="kpi-value">{{fmtNum counts.totalSites}}</div>
+      <div class="kpi-label">Sites</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="kpi-card">
-      <div class="kpi-label">Regions</div>
+    <div class="kpi-card kpi-blush">
       <div class="kpi-value">{{fmtNum counts.totalRegions}}</div>
+      <div class="kpi-label">Regions</div>
     </div>
   </div>
 </div>
@@ -94,7 +113,7 @@
 <!-- Latest Top 5 Preview -->
 <div class="panel">
   <div class="panel-header">
-    <span><i class="bi bi-trophy text-warning me-2"></i>Top 5 — {{latestLabel}}</span>
+    <span><i class="bi bi-trophy me-2" style="color: #c97f94;"></i>Top 5 — {{latestLabel}}</span>
     <a href="/ranks?listId={{latestListId}}&amp;minRank=1&amp;maxRank=20" hx-push-url="true" class="btn btn-sm btn-outline-teal">View Top 20</a>
   </div>
   <div class="table-responsive">
@@ -115,7 +134,7 @@
         <tr>
           <td class="text-center"><span class="rank-pill">#{{this.RankPos}}</span></td>
           <td>
-            <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="fw-semibold text-decoration-none text-dark">
+            <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="fw-semibold text-decoration-none" style="color: #1e4a41;">
               {{this.ComputerSpec}}
             </a>
             <div class="small text-muted">ID: {{this.SystemID}}</div>
@@ -124,7 +143,7 @@
             <div>{{this.SiteName}}</div>
             <div class="small text-muted">{{this.CountryName}}</div>
           </td>
-          <td><span class="badge bg-light text-dark border">{{this.SegmentName}}</span></td>
+          <td><span class="badge bg-teal-soft text-teal border">{{this.SegmentName}}</span></td>
           <td class="text-end font-monospace">{{fmtDecimal this.Rmax 1}}</td>
           <td class="text-end font-monospace">{{fmtDecimal this.Rpeak 1}}</td>
           <td class="text-end font-monospace">{{fmtNum this.TotalCores}}</td>

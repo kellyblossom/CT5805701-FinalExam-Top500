@@ -65,7 +65,7 @@ app.locals.pool = pool;
 // Express 5 wildcard middleware: serve full shell on F5/direct load/history restore,
 // and serve HTMX fragment when HX-Request is present (and not a history restore).
 app.get(/.*/, (req, res, next) => {
-  if (req.path.startsWith('/public/') || req.path === '/style.css' || req.path === '/favicon.ico') {
+  if (req.path.startsWith('/public/') || req.path.startsWith('/images/') || req.path === '/style.css' || req.path === '/favicon.ico') {
     return next();
   }
   const isHtmx = req.get('HX-Request');
