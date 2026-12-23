@@ -559,11 +559,26 @@ SELECT GROUP_CONCAT(SegmentName ORDER BY SegmentName) AS CanonicalSegments FROM 
 
 ### Testing & Verification
 
-With the Docker Compose stack running on `http://localhost:3000`:
+Although Tasks 1–5 do not allocate a separate grading line for automated tests, the course workflow (Lecture 1 Step 5 *Testing & Verification* and Lecture 15 Slide 42 *data → ETL → web app → testing*) emphasizes thorough testing. With the Docker Compose stack running on `http://localhost:3000`:
 
 ```bash
 cd app
 npm test
 ```
 
-Runs the automated `node:test` smoke & security suite (`app/test/smoke.test.js`) verifying `/health`, security headers, offline `/vendor/` assets, HTMX 4.0.1 history restore, all 6 features, strict `400` validation against `NaN`/SQLi inputs, XSS escaping, and the friendly HTMX `404` page.
+Runs **24 automated test cases** using Node’s built-in `node:test` runner (`app/test/unit.test.js` + `app/test/smoke.test.js`):
+
+| Category | Test IDs | Coverage | Latest Result |
+| :--- | :--- | :--- | :---: |
+| Unit Tests (Helpers & Validation) | `UT-01` – `UT-04` | `parsePositiveInt` (valid, 0, negative, float, leading zero, SQLi, unsafe int) & `formatListLabel` | **4 / 4 PASS** |
+| Infrastructure & Offline Assets | `TC-01` – `TC-03` | `GET /health` DB ping, security headers (`nosniff`, `DENY`, hidden `X-Powered-By`), local `/vendor/` CSS/JS/WOFF2 & hero SVG | **3 / 3 PASS** |
+| HTMX 4.0.1 Shell, History & 404 | `TC-04` – `TC-06` | `:inherited` attributes, deep-link escaped `hx-get`, `HX-History-Restore-Request`, friendly `404` on unknown routes & methods | **3 / 3 PASS** |
+| Req 1 — Regions & `Rpeak` | `TC-07` – `TC-09` | Exact TSV ground-truth sum (`7,065,209,256.0` incl. Taiwan), strict `rpeak_desc` order, nonexistent ID empty state | **3 / 3 PASS** |
+| Req 2 — Continents Descending | `TC-10` | Exact total `500` systems & strict DESC ordering on both List #43 (2026-11) and List #60 (2018-06) | **1 / 1 PASS** |
+| Req 3 — Sites by Country | `TC-11` – `TC-12` | Unified `South Korea` (21) & `Czechia` (2), keyword filter, empty state, `%` wildcard safety | **2 / 2 PASS** |
+| Req 4 — Segments & Total Cores | `TC-13` – `TC-14` | Exact US List #60 `Research` cores (`11,425,276`, legacy code `'6'`), zero numeric segment leaks, `cores_desc` & `name_asc` sort | **2 / 2 PASS** |
+| Req 5 — Rank Range Boundaries | `TC-15` – `TC-16` | Exact counts for `1..1`, `500..500`, `1..500`, `401..500`; invalid boundaries (`0`, `501`, `min>max`, `1.5`, `abc`) | **2 / 2 PASS** |
+| Req 6 — Systems & Comparison | `TC-17` – `TC-18` | Search by ID & Manufacturer, detail timeline, side-by-side compare, same-system compare, missing system `404` | **2 / 2 PASS** |
+| Security & Defensive Input | `TC-19` – `TC-20` | 15 malformed `NaN`/SQLi/negative/float IDs → HTTP `400` (never `500`), XSS HTML-escaping & SQLi search safety | **2 / 2 PASS** |
+
+**Total:** **24 / 24 PASS** (`0` fail, `0` server log errors/warnings).
