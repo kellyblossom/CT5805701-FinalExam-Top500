@@ -1,0 +1,38 @@
+<div class="panel">
+  <div class="panel-header">
+    <span>
+      <i class="bi bi-building text-teal me-2"></i>
+      {{#if countryMeta}}{{countryMeta.CountryName}} ({{countryMeta.ContinentName}} • {{countryMeta.RegionName}}){{else}}Sites{{/if}}
+    </span>
+    <span class="small text-muted">Sites Found: <strong class="text-teal">{{fmtNum rows.length}}</strong></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="text-center">Site ID</th>
+          <th>Site Name (Canonical Latest)</th>
+          <th class="text-end">Unique Systems</th>
+          <th class="text-end">Total Appearances</th>
+          <th class="text-center">Best Rank</th>
+          <th class="text-end">Peak Rmax</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td class="text-center font-monospace text-muted">{{this.SiteID}}</td>
+          <td class="fw-semibold">{{this.SiteName}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.DistinctSystems}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.TotalEntries}}</td>
+          <td class="text-center"><span class="rank-pill">#{{this.BestRank}}</span></td>
+          <td class="text-end font-monospace">{{fmtDecimal this.PeakRmax 1}}</td>
+        </tr>
+        {{/each}}
+        {{^rows}}
+        <tr><td colspan="6" class="text-center text-muted py-4">No sites matched your filter.</td></tr>
+        {{/rows}}
+      </tbody>
+    </table>
+  </div>
+</div>
