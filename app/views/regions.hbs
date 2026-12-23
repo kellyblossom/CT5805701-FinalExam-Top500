@@ -1,0 +1,41 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">1. Ordered Sum of Rpeak by Regions &amp; Lists</h1>
+    <p class="page-subtitle">Aggregates theoretical peak performance (Rpeak) grouped by canonical UN SDG Region and publication List.</p>
+  </div>
+</div>
+
+<form class="filter-bar row g-3 align-items-end"
+      hx-get="/regions/table"
+      hx-target="#regions-results"
+      hx-trigger="change, submit">
+  <div class="col-md-4">
+    <label class="form-label small fw-semibold text-muted mb-1">Publication List</label>
+    <select name="listId" class="form-select form-select-sm">
+      <option value="all" {{#if (eq selectedList "all")}}selected{{/if}}>All Lists (18 semi-annual lists)</option>
+      {{#each lists}}
+      <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
+      {{/each}}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small fw-semibold text-muted mb-1">UN SDG Region</label>
+    <select name="regionId" class="form-select form-select-sm">
+      <option value="all" {{#if (eq selectedRegion "all")}}selected{{/if}}>All Regions (7 canonical)</option>
+      {{#each regions}}
+      <option value="{{this.RegionID}}" {{#if (eq ../selectedRegion this.RegionID)}}selected{{/if}}>{{this.RegionName}}</option>
+      {{/each}}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small fw-semibold text-muted mb-1">Sort Order</label>
+    <select name="sort" class="form-select form-select-sm">
+      <option value="list_desc" {{#if (eq sort "list_desc")}}selected{{/if}}>By List (newest) → Sum(Rpeak) DESC</option>
+      <option value="rpeak_desc" {{#if (eq sort "rpeak_desc")}}selected{{/if}}>By Sum(Rpeak) DESC overall</option>
+    </select>
+  </div>
+</form>
+
+<div id="regions-results">
+  {{> regions_table}}
+</div>

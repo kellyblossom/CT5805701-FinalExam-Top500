@@ -1,0 +1,41 @@
+<div class="panel">
+  <div class="panel-header">
+    <span><i class="bi bi-globe-americas text-teal me-2"></i>{{fmtNum rowCount}} Region × List Rows</span>
+    <span class="small text-muted">Filtered Sum Rpeak: <strong class="text-teal font-monospace">{{fmtDecimal grandTotalRpeak 1}}</strong></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>List</th>
+          <th>Region (UN SDG)</th>
+          <th class="text-end">Systems</th>
+          <th class="text-end">Sum Rpeak</th>
+          <th style="width: 18%;">Relative Bar</th>
+          <th class="text-end">Sum Rmax</th>
+          <th class="text-end">Total Cores</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td class="text-nowrap fw-semibold">{{this.ListLabel}}</td>
+          <td>{{this.RegionName}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.SystemCount}}</td>
+          <td class="text-end font-monospace fw-bold text-teal">{{fmtDecimal this.TotalRpeak 1}}</td>
+          <td>
+            <div class="share-track" title="{{this.barPct}}%">
+              <div class="share-fill" style="width: {{this.barPct}}%;"></div>
+            </div>
+          </td>
+          <td class="text-end font-monospace">{{fmtDecimal this.TotalRmax 1}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.TotalCores}}</td>
+        </tr>
+        {{/each}}
+        {{^rows}}
+        <tr><td colspan="7" class="text-center text-muted py-4">No matching Region/List records found.</td></tr>
+        {{/rows}}
+      </tbody>
+    </table>
+  </div>
+</div>

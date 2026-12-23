@@ -122,6 +122,7 @@ app.get('/overview', async (req, res, next) => {
 });
 
 // Feature routers will be mounted below in atomic commits (Req 1–6)
+app.use('/regions', require('./routes/regions'));
 
 // Central error handler
 app.use((err, req, res, next) => {
