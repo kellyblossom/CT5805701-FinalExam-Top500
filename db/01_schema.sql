@@ -86,10 +86,9 @@ CREATE TABLE IF NOT EXISTS Segments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. Supercomputer system identity table (1,516 unique SystemIDs)
+--    Pure identity entity with zero derived attributes (eliminates update anomalies with Rankings)
 CREATE TABLE IF NOT EXISTS Systems (
-  SystemID        INT          NOT NULL,
-  LatestComputer  VARCHAR(255) NOT NULL,
-  FirstYearAppear SMALLINT     NOT NULL,
+  SystemID INT NOT NULL,
   PRIMARY KEY (SystemID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -129,3 +128,60 @@ CREATE TABLE IF NOT EXISTS Rankings (
     FOREIGN KEY (SiteID) REFERENCES Sites (SiteID)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 10. SQL View deriving latest snapshot & lifetime aggregates per System (zero redundant storage!)
+CREATE OR REPLACE VIEW v_SystemSummary AS
+WITH ranked_snapshots AS (
+  SELECT
+    r.SystemID,
+    r.ComputerSpec,
+    r.YearAppear,
+    r.RankPos,
+    r.Rmax,
+    r.Rpeak,
+    r.TotalCores,
+    m.ManufacturerName,
+    seg.SegmentName,
+    s.SiteName,
+    c.CountryName,
+    ROW_NUMBER() OVER (
+      PARTITION BY r.SystemID
+      ORDER BY l.ListYear DESC, l.ListMonth DESC, r.RankPos ASC
+    ) AS rn
+  FROM Rankings r
+  JOIN Lists l         ON l.ListID         = r.ListID
+  JOIN Manufacturers m ON m.ManufacturerID = r.ManufacturerID
+  JOIN Segments seg    ON seg.SegmentID    = r.SegmentID
+  JOIN Sites s         ON s.SiteID         = r.SiteID
+  JOIN Countries c     ON c.CountryID      = s.CountryID
+),
+agg AS (
+  SELECT
+    SystemID,
+    MIN(YearAppear) AS FirstYearAppear,
+    COUNT(*)        AS Appearances,
+    MIN(RankPos)    AS BestRank,
+    MAX(RankPos)    AS WorstRank,
+    MAX(Rmax)       AS PeakRmax,
+    MAX(Rpeak)      AS PeakRpeak,
+    MAX(TotalCores) AS PeakCores
+  FROM Rankings
+  GROUP BY SystemID
+)
+SELECT
+  a.SystemID,
+  rs.ComputerSpec     AS LatestComputer,
+  a.FirstYearAppear,
+  a.Appearances,
+  a.BestRank,
+  a.WorstRank,
+  a.PeakRmax,
+  a.PeakRpeak,
+  a.PeakCores,
+  rs.ManufacturerName AS LatestManufacturer,
+  rs.SegmentName      AS LatestSegment,
+  rs.SiteName         AS LatestSite,
+  rs.CountryName      AS LatestCountry
+FROM agg a
+JOIN ranked_snapshots rs
+  ON rs.SystemID = a.SystemID AND rs.rn = 1;

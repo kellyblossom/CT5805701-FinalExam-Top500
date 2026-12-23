@@ -3,36 +3,31 @@ const { formatListLabel } = require('../config');
 
 const router = express.Router();
 
+// Uses the v_SystemSummary SQL VIEW (derived strictly from 3NF Rankings — zero redundant storage)
 async function searchSystems(pool, keyword) {
   const trimmed = (keyword || '').trim();
   const params = [];
   let whereSql = '';
   if (trimmed) {
-    whereSql = 'WHERE sys.LatestComputer LIKE ? OR CAST(sys.SystemID AS CHAR) LIKE ? OR m.ManufacturerName LIKE ?';
+    whereSql = 'WHERE LatestComputer LIKE ? OR CAST(SystemID AS CHAR) LIKE ? OR LatestManufacturer LIKE ?';
     const like = `%${trimmed}%`;
     params.push(like, like, like);
   }
 
   const [rows] = await pool.query(`
     SELECT
-      sys.SystemID,
-      sys.LatestComputer,
-      sys.FirstYearAppear,
-      COUNT(r.ListID) AS ListAppearances,
-      MIN(r.RankPos) AS BestRank,
-      MAX(r.Rmax) AS PeakRmax,
-      MAX(r.Rpeak) AS PeakRpeak,
-      MAX(r.TotalCores) AS PeakCores,
-      SUBSTRING_INDEX(GROUP_CONCAT(c.CountryName ORDER BY l.ListYear DESC, l.ListMonth DESC SEPARATOR '||'), '||', 1) AS LatestCountry,
-      SUBSTRING_INDEX(GROUP_CONCAT(m.ManufacturerName ORDER BY l.ListYear DESC, l.ListMonth DESC SEPARATOR '||'), '||', 1) AS LatestManufacturer
-    FROM Systems sys
-    JOIN Rankings r      ON r.SystemID       = sys.SystemID
-    JOIN Lists l         ON l.ListID         = r.ListID
-    JOIN Sites s         ON s.SiteID         = r.SiteID
-    JOIN Countries c     ON c.CountryID      = s.CountryID
-    JOIN Manufacturers m ON m.ManufacturerID = r.ManufacturerID
+      SystemID,
+      LatestComputer,
+      FirstYearAppear,
+      Appearances AS ListAppearances,
+      BestRank,
+      PeakRmax,
+      PeakRpeak,
+      PeakCores,
+      LatestCountry,
+      LatestManufacturer
+    FROM v_SystemSummary
     ${whereSql}
-    GROUP BY sys.SystemID, sys.LatestComputer, sys.FirstYearAppear
     ORDER BY BestRank ASC, PeakRmax DESC
     LIMIT 60
   `, params);
@@ -43,42 +38,27 @@ async function searchSystems(pool, keyword) {
 async function getSystemSummary(pool, systemId) {
   const [[sys]] = await pool.query(`
     SELECT
-      sys.SystemID,
-      sys.LatestComputer,
-      sys.FirstYearAppear,
-      COUNT(r.ListID) AS Appearances,
-      MIN(r.RankPos) AS BestRank,
-      MAX(r.RankPos) AS WorstRank,
-      MAX(r.Rmax) AS PeakRmax,
-      MAX(r.Rpeak) AS PeakRpeak,
-      MAX(r.TotalCores) AS PeakCores,
-      MIN(l.ListYear * 100 + l.ListMonth) AS FirstListKey,
-      MAX(l.ListYear * 100 + l.ListMonth) AS LastListKey
-    FROM Systems sys
-    JOIN Rankings r ON r.SystemID = sys.SystemID
-    JOIN Lists l    ON l.ListID   = r.ListID
-    WHERE sys.SystemID = ?
-    GROUP BY sys.SystemID, sys.LatestComputer, sys.FirstYearAppear
-  `, [Number(systemId)]);
+      SystemID,
+      LatestComputer,
+      FirstYearAppear,
+      Appearances,
+      BestRank,
+      WorstRank,
+      PeakRmax,
+      PeakRpeak,
+      PeakCores,
+      LatestManufacturer AS ManufacturerName,
+      LatestSegment      AS SegmentName,
+      LatestSite         AS SiteName,
+      LatestCountry      AS CountryName
+    FROM v_SystemSummary
+    WHERE SystemID = ?
+  `, [systemId]);
 
   if (!sys) return null;
 
-  const [[latestSnap]] = await pool.query(`
-    SELECT m.ManufacturerName, seg.SegmentName, s.SiteName, c.CountryName, r.Rmax, r.Rpeak
-    FROM Rankings r
-    JOIN Lists l         ON l.ListID         = r.ListID
-    JOIN Manufacturers m ON m.ManufacturerID = r.ManufacturerID
-    JOIN Segments seg    ON seg.SegmentID    = r.SegmentID
-    JOIN Sites s         ON s.SiteID         = r.SiteID
-    JOIN Countries c     ON c.CountryID      = s.CountryID
-    WHERE r.SystemID = ?
-    ORDER BY l.ListYear DESC, l.ListMonth DESC
-    LIMIT 1
-  `, [Number(systemId)]);
-
   return {
     ...sys,
-    ...latestSnap,
     EfficiencyPct: sys.PeakRpeak ? ((Number(sys.PeakRmax) / Number(sys.PeakRpeak)) * 100).toFixed(1) : '0.0'
   };
 }
@@ -90,11 +70,9 @@ router.get('/', async (req, res, next) => {
     const keyword = req.query.q || '';
     const rows = await searchSystems(pool, keyword);
     const [compareOptions] = await pool.query(`
-      SELECT sys.SystemID, sys.LatestComputer, MIN(r.RankPos) AS BestRank
-      FROM Systems sys
-      JOIN Rankings r ON r.SystemID = sys.SystemID
-      GROUP BY sys.SystemID, sys.LatestComputer
-      ORDER BY BestRank ASC, sys.SystemID DESC
+      SELECT SystemID, LatestComputer, BestRank
+      FROM v_SystemSummary
+      ORDER BY BestRank ASC, SystemID DESC
       LIMIT 150
     `);
 
@@ -133,15 +111,15 @@ router.get('/compare', async (req, res, next) => {
     const pool = req.app.locals.pool;
     const idA = Number(req.query.sysA);
     const idB = Number(req.query.sysB);
-    if (!Number.isInteger(idA) || !Number.isInteger(idB)) {
-      return res.render('partials/compare_result', { error: 'Please select two valid supercomputers.' });
+    if (!Number.isInteger(idA) || idA <= 0 || !Number.isInteger(idB) || idB <= 0) {
+      return res.status(400).render('partials/compare_result', { error: 'Please select two valid supercomputers.' });
     }
     const [a, b] = await Promise.all([
       getSystemSummary(pool, idA),
       getSystemSummary(pool, idB)
     ]);
     if (!a || !b) {
-      return res.render('partials/compare_result', { error: 'One or both selected systems were not found.' });
+      return res.status(404).render('partials/compare_result', { error: 'One or both selected systems were not found.' });
     }
     res.render('partials/compare_result', {
       a,
@@ -159,10 +137,11 @@ router.get('/compare', async (req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
-    const systemId = Number(req.params.id);
-    if (!Number.isInteger(systemId)) {
-      return res.status(404).send('<div class="alert alert-warning m-3">Invalid System ID.</div>');
+    const rawId = String(req.params.id || '');
+    if (!/^[1-9]\d*$/.test(rawId)) {
+      return res.status(400).send('<div class="alert alert-warning m-3">Invalid System ID.</div>');
     }
+    const systemId = Number(rawId);
 
     const summary = await getSystemSummary(pool, systemId);
     if (!summary) {

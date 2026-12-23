@@ -42,24 +42,25 @@ The raw dataset `data/data.tsv` contains **9,000 rows × 17 columns** covering *
 1. **Inconsistent `Segment` encoding (Lists 57–60, 2018–2019):** Numeric codes were used instead of labels (`1` → `Academic`, `3` → `Government`, `4` → `Industry`, `5` → `Others`, `6` → `Research`, `7` → `Vendor`).
 2. **Duplicate `Country` names:** `Korea, South` / `South Korea` and `Czech Republic` / `Czechia` (51 raw → **49 canonical countries**). Once normalized, `SiteID → Country` becomes a 100% strict functional dependency (0 violations).
 3. **Inconsistent `Region` label (Taiwan):** `Eastern and South-Eastern Asia` missing the `(UN SDG)` suffix (8 raw → **7 canonical UN SDG regions**).
-4. **Historical entity drift:** 18 `SiteID`s changed names over time, and some `SystemID`s upgraded `Computer`, `Manufacturer`, `Segment`, `Rmax`, `Rpeak`, `TotalCores`, or even relocated `SiteID`. Therefore:
+4. **Historical entity drift & collation:** 18 `SiteID`s changed names over time, `Dell EMC`/`DELL EMC` merged under `utf8mb4_unicode_ci` (**80 canonical manufacturers**), and some `SystemID`s upgraded `Computer`, `Manufacturer`, `Segment`, `Rmax`, `Rpeak`, `TotalCores`, or relocated `SiteID`. Therefore:
    - `Sites` keeps the latest `SiteName` per `SiteID`.
-   - `Systems` stores identity + latest `Computer` label + `MIN(YearAppear)`.
+   - `Systems` is a **pure identity table (`SystemID PK`)** with **zero derived/redundant columns** (eliminating any update anomaly against `Rankings`).
    - `Rankings` (PK: `(ListID, SystemID)`) stores exact per-list snapshot facts and foreign keys so **zero historical accuracy is lost**.
+   - **SQL View `v_SystemSummary`** dynamically derives `LatestComputer`, `FirstYearAppear`, `BestRank`, `PeakRmax`, `PeakRpeak`, and `PeakCores` from `Rankings`.
 
 ### Normalization Compliance (1NF, 2NF, 3NF — No Direct M:N)
 
 - **1NF:** Every column holds an atomic scalar value; every table has an explicit Primary Key (`PK`).
-- **2NF:** All composite-key non-key attributes (in `Rankings`, PK `(ListID, SystemID)`) depend on the **entire** composite key. List metadata (`ListYear`, `ListMonth`) is moved to `Lists`, and system-wide identity attributes are moved to `Systems`.
-- **3NF:** All transitive dependencies are eliminated into lookup tables (`Continents`, `Regions`, `Countries`, `Sites`, `Manufacturers`, `Segments`). Note that `RegionID` and `ContinentID` are both independent direct attributes of `Countries` because UN SDG regions such as *Europe and Northern America (UN SDG)* and *Northern Africa and Western Asia (UN SDG)* span multiple continents (`Region ↛ Continent`).
-- **No direct M:N:** Every relationship is strictly **1:N** (the M:N relationship between `Lists` and `Systems` is resolved via the associative fact table `Rankings`).
+- **2NF:** All composite-key non-key attributes (in `Rankings`, PK `(ListID, SystemID)`) depend on the **entire** composite key. List metadata (`ListYear`, `ListMonth`) lives in `Lists`.
+- **3NF:** All transitive dependencies are eliminated into lookup tables (`Continents`, `Regions`, `Countries`, `Sites`, `Manufacturers`, `Segments`), and derived system summaries are computed via SQL View `v_SystemSummary` instead of duplicated in `Systems`. Note that `RegionID` and `ContinentID` are independent direct attributes of `Countries` because UN SDG regions span multiple continents (`Region ↛ Continent`).
+- **No direct M:N:** Every relationship is strictly **1:N** (the M:N relationship between `Lists` and `Systems` is resolved via `Rankings`).
 
 ### Physical ER Diagram (Mermaid)
 
 ```mermaid
 erDiagram
     Continents ||--o{ Countries : "classifies"
-    Regions ||--o{ Countries : "groups (UN SDG)"
+    Regions ||--o{ Countries : "groups UN SDG"
     Countries ||--o{ Sites : "contains"
     Sites ||--o{ Rankings : "hosts"
     Lists ||--o{ Rankings : "publishes"
@@ -69,58 +70,56 @@ erDiagram
 
     Continents {
         INT ContinentID PK "AUTO_INCREMENT"
-        VARCHAR(50) ContinentName UK "NOT NULL (6 rows)"
+        VARCHAR ContinentName UK "VARCHAR(50), NOT NULL, 6 rows"
     }
 
     Regions {
         INT RegionID PK "AUTO_INCREMENT"
-        VARCHAR(100) RegionName UK "NOT NULL (7 rows)"
+        VARCHAR RegionName UK "VARCHAR(100), NOT NULL, 7 rows"
     }
 
     Countries {
         INT CountryID PK "AUTO_INCREMENT"
-        VARCHAR(60) CountryName UK "NOT NULL (49 rows)"
+        VARCHAR CountryName UK "VARCHAR(60), NOT NULL, 49 rows"
         INT RegionID FK "NOT NULL"
         INT ContinentID FK "NOT NULL"
     }
 
     Sites {
-        INT SiteID PK "Natural ID (522 rows)"
-        VARCHAR(150) SiteName "NOT NULL (latest name)"
+        INT SiteID PK "Natural ID, 522 rows"
+        VARCHAR SiteName "VARCHAR(150), NOT NULL, latest"
         INT CountryID FK "NOT NULL"
     }
 
     Lists {
-        INT ListID PK "Natural ID (18 rows)"
+        INT ListID PK "Natural ID, 18 rows"
         SMALLINT ListYear "NOT NULL, UK(Year,Month)"
         TINYINT ListMonth "NOT NULL, UK(Year,Month)"
     }
 
     Manufacturers {
         INT ManufacturerID PK "AUTO_INCREMENT"
-        VARCHAR(100) ManufacturerName UK "NOT NULL (80 rows)"
+        VARCHAR ManufacturerName UK "VARCHAR(100), NOT NULL, 80 rows"
     }
 
     Segments {
         INT SegmentID PK "AUTO_INCREMENT"
-        VARCHAR(30) SegmentName UK "NOT NULL (6 rows)"
+        VARCHAR SegmentName UK "VARCHAR(30), NOT NULL, 6 rows"
     }
 
     Systems {
-        INT SystemID PK "Natural ID (1516 rows)"
-        VARCHAR(255) LatestComputer "NOT NULL"
-        SMALLINT FirstYearAppear "NOT NULL"
+        INT SystemID PK "Pure identity, 1516 rows"
     }
 
     Rankings {
-        INT ListID PK,FK "NOT NULL (9000 rows)"
-        INT SystemID PK,FK "NOT NULL"
+        INT ListID PK, FK "NOT NULL, 9000 rows"
+        INT SystemID PK, FK "NOT NULL"
         SMALLINT RankPos "NOT NULL, UK(ListID,RankPos)"
-        DECIMAL(18_2) Rmax "NOT NULL [raw TFlop/s col]"
-        DECIMAL(18_2) Rpeak "NOT NULL [raw TFlop/s col]"
+        DECIMAL Rmax "DECIMAL(18,2), raw TFlop/s col"
+        DECIMAL Rpeak "DECIMAL(18,2), raw TFlop/s col"
         INT TotalCores "NOT NULL"
         SMALLINT YearAppear "NOT NULL"
-        VARCHAR(255) ComputerSpec "NOT NULL"
+        VARCHAR ComputerSpec "VARCHAR(255), NOT NULL"
         INT ManufacturerID FK "NOT NULL"
         INT SegmentID FK "NOT NULL"
         INT SiteID FK "NOT NULL"
@@ -133,7 +132,7 @@ erDiagram
 
 The full commented SQL scripts live in [`db/01_schema.sql`](db/01_schema.sql) and [`db/02_etl.sql`](db/02_etl.sql) (automatically executed in order by Docker MySQL on first startup) and are reproduced verbatim below.
 
-### 3.1 Physical Schema DDL (`db/01_schema.sql`)
+### 3.1 Physical Schema DDL & View (`db/01_schema.sql`)
 
 ```sql
 -- =============================================================================
@@ -224,10 +223,9 @@ CREATE TABLE IF NOT EXISTS Segments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. Supercomputer system identity table (1,516 unique SystemIDs)
+--    Pure identity entity with zero derived attributes (eliminates update anomalies with Rankings)
 CREATE TABLE IF NOT EXISTS Systems (
-  SystemID        INT          NOT NULL,
-  LatestComputer  VARCHAR(255) NOT NULL,
-  FirstYearAppear SMALLINT     NOT NULL,
+  SystemID INT NOT NULL,
   PRIMARY KEY (SystemID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -267,6 +265,63 @@ CREATE TABLE IF NOT EXISTS Rankings (
     FOREIGN KEY (SiteID) REFERENCES Sites (SiteID)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 10. SQL View deriving latest snapshot & lifetime aggregates per System (zero redundant storage!)
+CREATE OR REPLACE VIEW v_SystemSummary AS
+WITH ranked_snapshots AS (
+  SELECT
+    r.SystemID,
+    r.ComputerSpec,
+    r.YearAppear,
+    r.RankPos,
+    r.Rmax,
+    r.Rpeak,
+    r.TotalCores,
+    m.ManufacturerName,
+    seg.SegmentName,
+    s.SiteName,
+    c.CountryName,
+    ROW_NUMBER() OVER (
+      PARTITION BY r.SystemID
+      ORDER BY l.ListYear DESC, l.ListMonth DESC, r.RankPos ASC
+    ) AS rn
+  FROM Rankings r
+  JOIN Lists l         ON l.ListID         = r.ListID
+  JOIN Manufacturers m ON m.ManufacturerID = r.ManufacturerID
+  JOIN Segments seg    ON seg.SegmentID    = r.SegmentID
+  JOIN Sites s         ON s.SiteID         = r.SiteID
+  JOIN Countries c     ON c.CountryID      = s.CountryID
+),
+agg AS (
+  SELECT
+    SystemID,
+    MIN(YearAppear) AS FirstYearAppear,
+    COUNT(*)        AS Appearances,
+    MIN(RankPos)    AS BestRank,
+    MAX(RankPos)    AS WorstRank,
+    MAX(Rmax)       AS PeakRmax,
+    MAX(Rpeak)      AS PeakRpeak,
+    MAX(TotalCores) AS PeakCores
+  FROM Rankings
+  GROUP BY SystemID
+)
+SELECT
+  a.SystemID,
+  rs.ComputerSpec     AS LatestComputer,
+  a.FirstYearAppear,
+  a.Appearances,
+  a.BestRank,
+  a.WorstRank,
+  a.PeakRmax,
+  a.PeakRpeak,
+  a.PeakCores,
+  rs.ManufacturerName AS LatestManufacturer,
+  rs.SegmentName      AS LatestSegment,
+  rs.SiteName         AS LatestSite,
+  rs.CountryName      AS LatestCountry
+FROM agg a
+JOIN ranked_snapshots rs
+  ON rs.SystemID = a.SystemID AND rs.rn = 1;
 ```
 
 ### 3.2 Commented ETL Pipeline (`db/02_etl.sql`)
@@ -422,23 +477,11 @@ SELECT DISTINCT Segment
 FROM staging_top500
 ORDER BY Segment;
 
--- 3.8 Load unique Systems with their latest Computer description and earliest YearAppear (1,516 rows)
-INSERT INTO Systems (SystemID, LatestComputer, FirstYearAppear)
-SELECT latest.SystemID, latest.Computer, first_yr.MinYearAppear
-FROM (
-  SELECT
-    SystemID,
-    Computer,
-    ROW_NUMBER() OVER (PARTITION BY SystemID ORDER BY ListYear DESC, ListMonth DESC, RankPos ASC) AS rn
-  FROM staging_top500
-) latest
-JOIN (
-  SELECT SystemID, MIN(YearAppear) AS MinYearAppear
-  FROM staging_top500
-  GROUP BY SystemID
-) first_yr ON first_yr.SystemID = latest.SystemID
-WHERE latest.rn = 1
-ORDER BY latest.SystemID;
+-- 3.8 Load unique Systems as pure identity rows (1,516 rows; derived summaries come from v_SystemSummary VIEW)
+INSERT INTO Systems (SystemID)
+SELECT DISTINCT SystemID
+FROM staging_top500
+ORDER BY SystemID;
 
 -- 3.9 Load all 9,000 per-list ranking facts into Rankings by resolving all lookup foreign keys
 INSERT INTO Rankings (
@@ -467,6 +510,30 @@ ORDER BY s.ListID, s.RankPos;
 -- -----------------------------------------------------------------------------
 
 DROP TABLE staging_top500;
+```
+
+### 3.3 ETL Verification Queries
+
+```sql
+-- Confirm exactly 9 base tables + 1 derived SQL View (staging_top500 dropped)
+SHOW FULL TABLES;
+
+-- Verify row counts across all 3NF tables and the derived view
+SELECT 'Continents'      AS ObjectName, COUNT(*) AS RowCount FROM Continents
+UNION ALL SELECT 'Regions',         COUNT(*) FROM Regions
+UNION ALL SELECT 'Countries',       COUNT(*) FROM Countries
+UNION ALL SELECT 'Sites',           COUNT(*) FROM Sites
+UNION ALL SELECT 'Lists',           COUNT(*) FROM Lists
+UNION ALL SELECT 'Manufacturers',   COUNT(*) FROM Manufacturers
+UNION ALL SELECT 'Segments',        COUNT(*) FROM Segments
+UNION ALL SELECT 'Systems',         COUNT(*) FROM Systems
+UNION ALL SELECT 'Rankings',        COUNT(*) FROM Rankings
+UNION ALL SELECT 'v_SystemSummary', COUNT(*) FROM v_SystemSummary;
+
+-- Confirm zero unnormalized legacy country/region/segment values remain
+SELECT COUNT(*) AS LegacyCountries FROM Countries WHERE CountryName IN ('Korea, South', 'Czech Republic');
+SELECT COUNT(*) AS LegacyRegions   FROM Regions   WHERE RegionName = 'Eastern and South-Eastern Asia';
+SELECT GROUP_CONCAT(SegmentName ORDER BY SegmentName) AS CanonicalSegments FROM Segments;
 ```
 
 ---

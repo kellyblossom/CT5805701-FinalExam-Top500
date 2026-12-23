@@ -148,23 +148,11 @@ SELECT DISTINCT Segment
 FROM staging_top500
 ORDER BY Segment;
 
--- 3.8 Load unique Systems with their latest Computer description and earliest YearAppear (1,516 rows)
-INSERT INTO Systems (SystemID, LatestComputer, FirstYearAppear)
-SELECT latest.SystemID, latest.Computer, first_yr.MinYearAppear
-FROM (
-  SELECT
-    SystemID,
-    Computer,
-    ROW_NUMBER() OVER (PARTITION BY SystemID ORDER BY ListYear DESC, ListMonth DESC, RankPos ASC) AS rn
-  FROM staging_top500
-) latest
-JOIN (
-  SELECT SystemID, MIN(YearAppear) AS MinYearAppear
-  FROM staging_top500
-  GROUP BY SystemID
-) first_yr ON first_yr.SystemID = latest.SystemID
-WHERE latest.rn = 1
-ORDER BY latest.SystemID;
+-- 3.8 Load unique Systems as pure identity rows (1,516 rows; derived summaries come from v_SystemSummary VIEW)
+INSERT INTO Systems (SystemID)
+SELECT DISTINCT SystemID
+FROM staging_top500
+ORDER BY SystemID;
 
 -- 3.9 Load all 9,000 per-list ranking facts into Rankings by resolving all lookup foreign keys
 INSERT INTO Rankings (
