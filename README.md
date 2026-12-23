@@ -98,7 +98,7 @@ erDiagram
 
     Manufacturers {
         INT ManufacturerID PK "AUTO_INCREMENT"
-        VARCHAR(100) ManufacturerName UK "NOT NULL (81 rows)"
+        VARCHAR(100) ManufacturerName UK "NOT NULL (80 rows)"
     }
 
     Segments {
@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS Lists (
   UNIQUE KEY uq_list_year_month (ListYear, ListMonth)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 6. Lookup table of system Manufacturers (81 distinct names)
+-- 6. Lookup table of system Manufacturers (80 canonical names; 'Dell EMC'/'DELL EMC' unified by utf8mb4_unicode_ci)
 CREATE TABLE IF NOT EXISTS Manufacturers (
   ManufacturerID   INT          NOT NULL AUTO_INCREMENT,
   ManufacturerName VARCHAR(100) NOT NULL,
@@ -410,7 +410,7 @@ SELECT DISTINCT ListID, ListYear, ListMonth
 FROM staging_top500
 ORDER BY ListID;
 
--- 3.6 Load unique Manufacturers (81 rows)
+-- 3.6 Load unique Manufacturers (80 canonical rows under utf8mb4_unicode_ci)
 INSERT INTO Manufacturers (ManufacturerName)
 SELECT DISTINCT Manufacturer
 FROM staging_top500

@@ -22,7 +22,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-top500pass}
     volumes:
       - top500_mysql_data:/var/lib/mysql
-      - ./data/data.tsv:/var/lib/mysql-files/data.tsv:ro
+      - ./data/data.tsv:/var/lib/mysql-files/data.tsv
       - ./db:/docker-entrypoint-initdb.d:ro
     networks:
       - top500_net

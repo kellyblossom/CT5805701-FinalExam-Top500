@@ -136,7 +136,7 @@ SELECT DISTINCT ListID, ListYear, ListMonth
 FROM staging_top500
 ORDER BY ListID;
 
--- 3.6 Load unique Manufacturers (81 rows)
+-- 3.6 Load unique Manufacturers (80 canonical rows under utf8mb4_unicode_ci)
 INSERT INTO Manufacturers (ManufacturerName)
 SELECT DISTINCT Manufacturer
 FROM staging_top500
