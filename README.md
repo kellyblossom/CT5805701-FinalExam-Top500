@@ -5,8 +5,8 @@ Take-home practical final exam for **CT5805701 — Software Engineering in Const
 ## Quick Start (2 Commands)
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd FinalExam_Top500
+git clone https://github.com/kellyblossom/CT5805701-FinalExam-Top500.git
+cd CT5805701-FinalExam-Top500
 docker compose up
 ```
 
