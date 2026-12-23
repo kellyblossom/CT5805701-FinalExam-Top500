@@ -30,6 +30,17 @@
       <i class="bi bi-search me-1"></i>Search
     </button>
   </div>
+  <div class="col-12 d-flex flex-wrap align-items-center gap-2 pt-1">
+    <span class="small fw-semibold text-muted">Quick presets:</span>
+    <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
+            hx-get="/ranks/table?minRank=1&amp;maxRank=10" hx-include="[name='listId']" hx-target="#ranks-results">Top 10</button>
+    <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
+            hx-get="/ranks/table?minRank=1&amp;maxRank=25" hx-include="[name='listId']" hx-target="#ranks-results">Top 25</button>
+    <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
+            hx-get="/ranks/table?minRank=1&amp;maxRank=50" hx-include="[name='listId']" hx-target="#ranks-results">Top 50</button>
+    <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
+            hx-get="/ranks/table?minRank=401&amp;maxRank=500" hx-include="[name='listId']" hx-target="#ranks-results">401–500</button>
+  </div>
 </form>
 
 <div id="ranks-results">

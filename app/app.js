@@ -5,10 +5,24 @@ const { pool, PORT, formatListLabel } = require('./config');
 
 const app = express();
 
+// Hardening: hide Express signature & emit standard defensive HTTP headers
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 // Parse form bodies before mounting routes (Express 5 requirement)
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Serve frontend libraries locally so the app runs offline without external CDNs
+app.use('/vendor/htmx.min.js', express.static(path.join(__dirname, 'node_modules/htmx.org/dist/htmx.min.js')));
+app.use('/vendor/bootstrap.min.css', express.static(path.join(__dirname, 'node_modules/bootstrap/dist/css/bootstrap.min.css')));
+app.use('/vendor/bootstrap-icons', express.static(path.join(__dirname, 'node_modules/bootstrap-icons/font')));
 
 // Configure Handlebars with defaultLayout: false so HTMX routes return fragments cleanly
 app.engine('hbs', engine({
@@ -65,7 +79,14 @@ app.locals.pool = pool;
 // Express 5 wildcard middleware: serve full shell on F5/direct load/history restore,
 // and serve HTMX fragment when HX-Request is present (and not a history restore).
 app.get(/.*/, (req, res, next) => {
-  if (req.path.startsWith('/public/') || req.path.startsWith('/images/') || req.path === '/style.css' || req.path === '/favicon.ico') {
+  if (
+    req.path.startsWith('/public/') ||
+    req.path.startsWith('/images/') ||
+    req.path.startsWith('/vendor/') ||
+    req.path === '/health' ||
+    req.path === '/style.css' ||
+    req.path === '/favicon.ico'
+  ) {
     return next();
   }
   const isHtmx = req.get('HX-Request');
@@ -128,6 +149,11 @@ app.use('/segments', require('./routes/segments'));
 app.use('/sites', require('./routes/sites'));
 app.use('/continents', require('./routes/continents'));
 app.use('/regions', require('./routes/regions'));
+
+// Friendly 404 handler (HTMX 4.0.1 swaps 404 responses by default)
+app.use((req, res) => {
+  res.status(404).render('not_found', { path: req.originalUrl });
+});
 
 // Central error handler
 app.use((err, req, res, next) => {

@@ -1,9 +1,10 @@
 const express = require('express');
+const { parsePositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 
 async function querySites(pool, countryId, keyword) {
-  const params = [Number(countryId)];
+  const params = [countryId];
   let kwSql = '';
   const trimmed = (keyword || '').trim();
   if (trimmed) {
@@ -32,7 +33,7 @@ async function querySites(pool, countryId, keyword) {
     JOIN Regions rg ON rg.RegionID = c.RegionID
     JOIN Continents ct ON ct.ContinentID = c.ContinentID
     WHERE c.CountryID = ?
-  `, [Number(countryId)]);
+  `, [countryId]);
 
   return { rows, countryMeta, keyword: trimmed };
 }
@@ -42,7 +43,13 @@ router.get('/', async (req, res, next) => {
     const pool = req.app.locals.pool;
     const [countries] = await pool.query('SELECT CountryID, CountryName FROM Countries ORDER BY CountryName ASC');
     const defaultCountry = countries.find((c) => c.CountryName === 'United States') || countries[0];
-    const selectedCountry = req.query.countryId ? Number(req.query.countryId) : defaultCountry.CountryID;
+    let selectedCountry = defaultCountry.CountryID;
+    if (req.query.countryId !== undefined && req.query.countryId !== '') {
+      selectedCountry = parsePositiveInt(req.query.countryId);
+      if (selectedCountry === null) {
+        return res.status(400).send('<div class="alert alert-warning m-3">Invalid Country ID parameter.</div>');
+      }
+    }
     const keyword = req.query.q || '';
 
     const data = await querySites(pool, selectedCountry, keyword);
@@ -58,11 +65,11 @@ router.get('/', async (req, res, next) => {
 
 router.get('/table', async (req, res, next) => {
   try {
-    const pool = req.app.locals.pool;
-    const countryId = Number(req.query.countryId);
-    if (!Number.isInteger(countryId)) {
-      return res.status(400).send('<div class="alert alert-warning">Invalid Country ID.</div>');
+    const countryId = parsePositiveInt(req.query.countryId);
+    if (countryId === null) {
+      return res.status(400).send('<div class="alert alert-warning">Invalid Country ID parameter.</div>');
     }
+    const pool = req.app.locals.pool;
     const data = await querySites(pool, countryId, req.query.q || '');
     res.render('partials/sites_table', { ...data });
   } catch (err) {

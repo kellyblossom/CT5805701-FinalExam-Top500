@@ -1,5 +1,6 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
+const { parsePositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 
@@ -18,10 +19,10 @@ async function queryContinents(pool, listId) {
     WHERE r.ListID = ?
     GROUP BY ct.ContinentID, ct.ContinentName
     ORDER BY SystemCount DESC, TotalRpeak DESC
-  `, [Number(listId)]);
+  `, [listId]);
 
   const totalCount = rows.reduce((sum, r) => sum + Number(r.SystemCount), 0);
-  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [Number(listId)]);
+  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [listId]);
 
   return {
     rows: rows.map((row) => ({
@@ -37,7 +38,13 @@ router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
-    const selectedList = req.query.listId ? Number(req.query.listId) : lists[0].ListID;
+    let selectedList = lists[0].ListID;
+    if (req.query.listId !== undefined && req.query.listId !== '') {
+      selectedList = parsePositiveInt(req.query.listId);
+      if (selectedList === null) {
+        return res.status(400).send('<div class="alert alert-warning m-3">Invalid List ID parameter.</div>');
+      }
+    }
     const data = await queryContinents(pool, selectedList);
 
     res.render('continents', {
@@ -52,11 +59,11 @@ router.get('/', async (req, res, next) => {
 
 router.get('/table', async (req, res, next) => {
   try {
-    const pool = req.app.locals.pool;
-    const listId = Number(req.query.listId);
-    if (!Number.isInteger(listId)) {
-      return res.status(400).send('<div class="alert alert-warning">Invalid List ID.</div>');
+    const listId = parsePositiveInt(req.query.listId);
+    if (listId === null) {
+      return res.status(400).send('<div class="alert alert-warning">Invalid List ID parameter.</div>');
     }
+    const pool = req.app.locals.pool;
     const data = await queryContinents(pool, listId);
     res.render('partials/continents_table', { ...data });
   } catch (err) {

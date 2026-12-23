@@ -1,5 +1,6 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
+const { parsePositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 
@@ -22,10 +23,10 @@ async function querySegments(pool, { countryId, listId, sort }) {
     WHERE c.CountryID = ? AND r.ListID = ?
     GROUP BY seg.SegmentID, seg.SegmentName
     ${orderSql}
-  `, [Number(countryId), Number(listId)]);
+  `, [countryId, listId]);
 
-  const [[countryMeta]] = await pool.query('SELECT CountryName FROM Countries WHERE CountryID = ?', [Number(countryId)]);
-  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [Number(listId)]);
+  const [[countryMeta]] = await pool.query('SELECT CountryName FROM Countries WHERE CountryID = ?', [countryId]);
+  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [listId]);
   const grandTotalCores = rows.reduce((sum, r) => sum + Number(r.TotalCores), 0);
 
   return {
@@ -46,8 +47,20 @@ router.get('/', async (req, res, next) => {
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
 
     const defaultCountry = countries.find((c) => c.CountryName === 'United States') || countries[0];
-    const selectedCountry = req.query.countryId ? Number(req.query.countryId) : defaultCountry.CountryID;
-    const selectedList = req.query.listId ? Number(req.query.listId) : lists[0].ListID;
+    let selectedCountry = defaultCountry.CountryID;
+    let selectedList = lists[0].ListID;
+    if (req.query.countryId !== undefined && req.query.countryId !== '') {
+      selectedCountry = parsePositiveInt(req.query.countryId);
+      if (selectedCountry === null) {
+        return res.status(400).send('<div class="alert alert-warning m-3">Invalid Country ID parameter.</div>');
+      }
+    }
+    if (req.query.listId !== undefined && req.query.listId !== '') {
+      selectedList = parsePositiveInt(req.query.listId);
+      if (selectedList === null) {
+        return res.status(400).send('<div class="alert alert-warning m-3">Invalid List ID parameter.</div>');
+      }
+    }
     const sort = req.query.sort === 'name_asc' ? 'name_asc' : 'cores_desc';
 
     const data = await querySegments(pool, { countryId: selectedCountry, listId: selectedList, sort });
@@ -67,12 +80,12 @@ router.get('/', async (req, res, next) => {
 
 router.get('/table', async (req, res, next) => {
   try {
-    const pool = req.app.locals.pool;
-    const countryId = Number(req.query.countryId);
-    const listId = Number(req.query.listId);
-    if (!Number.isInteger(countryId) || !Number.isInteger(listId)) {
+    const countryId = parsePositiveInt(req.query.countryId);
+    const listId = parsePositiveInt(req.query.listId);
+    if (countryId === null || listId === null) {
       return res.status(400).send('<div class="alert alert-warning">Invalid Country or List selection.</div>');
     }
+    const pool = req.app.locals.pool;
     const sort = req.query.sort === 'name_asc' ? 'name_asc' : 'cores_desc';
     const data = await querySegments(pool, { countryId, listId, sort });
     res.render('partials/segments_table', { ...data });

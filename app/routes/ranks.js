@@ -1,13 +1,14 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
+const { parsePositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 
 function parseRange(minRaw, maxRaw) {
-  const minRank = minRaw === undefined || minRaw === '' ? 1 : Number(minRaw);
-  const maxRank = maxRaw === undefined || maxRaw === '' ? 25 : Number(maxRaw);
+  const minRank = minRaw === undefined || minRaw === '' ? 1 : parsePositiveInt(minRaw);
+  const maxRank = maxRaw === undefined || maxRaw === '' ? 25 : parsePositiveInt(maxRaw);
 
-  if (!Number.isInteger(minRank) || !Number.isInteger(maxRank)) {
+  if (minRank === null || maxRank === null) {
     return { error: 'Rank bounds must be whole numbers between 1 and 500.' };
   }
   if (minRank < 1 || maxRank > 500 || minRank > maxRank) {
@@ -37,9 +38,9 @@ async function queryRanks(pool, { listId, minRank, maxRank }) {
     JOIN Countries c     ON c.CountryID      = s.CountryID
     WHERE r.ListID = ? AND r.RankPos BETWEEN ? AND ?
     ORDER BY r.RankPos ASC
-  `, [Number(listId), minRank, maxRank]);
+  `, [listId, minRank, maxRank]);
 
-  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [Number(listId)]);
+  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [listId]);
   return {
     rows,
     minRank,
@@ -52,7 +53,13 @@ router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
-    const selectedList = req.query.listId ? Number(req.query.listId) : lists[0].ListID;
+    let selectedList = lists[0].ListID;
+    if (req.query.listId !== undefined && req.query.listId !== '') {
+      selectedList = parsePositiveInt(req.query.listId);
+      if (selectedList === null) {
+        return res.status(400).send('<div class="alert alert-warning m-3">Invalid List ID parameter.</div>');
+      }
+    }
     const parsed = parseRange(req.query.minRank, req.query.maxRank);
 
     if (parsed.error) {
@@ -79,15 +86,15 @@ router.get('/', async (req, res, next) => {
 
 router.get('/table', async (req, res, next) => {
   try {
-    const pool = req.app.locals.pool;
-    const listId = Number(req.query.listId);
-    if (!Number.isInteger(listId)) {
-      return res.render('partials/ranks_table', { error: 'Invalid List selection.', rows: [] });
+    const listId = parsePositiveInt(req.query.listId);
+    if (listId === null) {
+      return res.status(400).render('partials/ranks_table', { error: 'Invalid List selection.', rows: [] });
     }
     const parsed = parseRange(req.query.minRank, req.query.maxRank);
     if (parsed.error) {
       return res.render('partials/ranks_table', { error: parsed.error, rows: [] });
     }
+    const pool = req.app.locals.pool;
     const data = await queryRanks(pool, { listId, ...parsed });
     res.render('partials/ranks_table', { ...data });
   } catch (err) {

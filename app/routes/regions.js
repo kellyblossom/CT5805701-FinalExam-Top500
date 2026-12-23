@@ -1,5 +1,6 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
+const { parsePositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 
@@ -9,11 +10,11 @@ async function queryRegionsData(pool, { listId, regionId, sort }) {
 
   if (listId && listId !== 'all') {
     clauses.push('r.ListID = ?');
-    params.push(Number(listId));
+    params.push(listId);
   }
   if (regionId && regionId !== 'all') {
     clauses.push('rg.RegionID = ?');
-    params.push(Number(regionId));
+    params.push(regionId);
   }
 
   const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
@@ -56,24 +57,35 @@ async function queryRegionsData(pool, { listId, regionId, sort }) {
   };
 }
 
+function parseFilters(query) {
+  const rawList = query.listId === undefined || query.listId === '' ? 'all' : String(query.listId);
+  const rawRegion = query.regionId === undefined || query.regionId === '' ? 'all' : String(query.regionId);
+  const listId = rawList === 'all' ? 'all' : parsePositiveInt(rawList);
+  const regionId = rawRegion === 'all' ? 'all' : parsePositiveInt(rawRegion);
+  if (listId === null) return { error: 'Invalid List ID parameter.' };
+  if (regionId === null) return { error: 'Invalid Region ID parameter.' };
+  const sort = query.sort === 'rpeak_desc' ? 'rpeak_desc' : 'list_desc';
+  return { listId, regionId, sort };
+}
+
 router.get('/', async (req, res, next) => {
   try {
+    const parsed = parseFilters(req.query);
+    if (parsed.error) {
+      return res.status(400).send(`<div class="alert alert-warning m-3">${parsed.error}</div>`);
+    }
+
     const pool = req.app.locals.pool;
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
     const [regions] = await pool.query('SELECT RegionID, RegionName FROM Regions ORDER BY RegionName ASC');
-
-    const selectedList = req.query.listId || 'all';
-    const selectedRegion = req.query.regionId || 'all';
-    const sort = req.query.sort === 'rpeak_desc' ? 'rpeak_desc' : 'list_desc';
-
-    const data = await queryRegionsData(pool, { listId: selectedList, regionId: selectedRegion, sort });
+    const data = await queryRegionsData(pool, parsed);
 
     res.render('regions', {
       lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
       regions,
-      selectedList,
-      selectedRegion,
-      sort,
+      selectedList: String(parsed.listId),
+      selectedRegion: String(parsed.regionId),
+      sort: parsed.sort,
       ...data
     });
   } catch (err) {
@@ -83,12 +95,12 @@ router.get('/', async (req, res, next) => {
 
 router.get('/table', async (req, res, next) => {
   try {
+    const parsed = parseFilters(req.query);
+    if (parsed.error) {
+      return res.status(400).send(`<div class="alert alert-warning mb-0">${parsed.error}</div>`);
+    }
     const pool = req.app.locals.pool;
-    const selectedList = req.query.listId || 'all';
-    const selectedRegion = req.query.regionId || 'all';
-    const sort = req.query.sort === 'rpeak_desc' ? 'rpeak_desc' : 'list_desc';
-
-    const data = await queryRegionsData(pool, { listId: selectedList, regionId: selectedRegion, sort });
+    const data = await queryRegionsData(pool, parsed);
     res.render('partials/regions_table', { ...data });
   } catch (err) {
     next(err);

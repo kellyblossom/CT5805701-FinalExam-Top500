@@ -1,5 +1,6 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
+const { parsePositiveInt } = require('../utils/validate');
 
 const router = express.Router();
 
@@ -109,9 +110,9 @@ router.get('/search', async (req, res, next) => {
 router.get('/compare', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
-    const idA = Number(req.query.sysA);
-    const idB = Number(req.query.sysB);
-    if (!Number.isInteger(idA) || idA <= 0 || !Number.isInteger(idB) || idB <= 0) {
+    const idA = parsePositiveInt(req.query.sysA);
+    const idB = parsePositiveInt(req.query.sysB);
+    if (idA === null || idB === null) {
       return res.status(400).render('partials/compare_result', { error: 'Please select two valid supercomputers.' });
     }
     const [a, b] = await Promise.all([
@@ -137,11 +138,10 @@ router.get('/compare', async (req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
-    const rawId = String(req.params.id || '');
-    if (!/^[1-9]\d*$/.test(rawId)) {
+    const systemId = parsePositiveInt(req.params.id);
+    if (systemId === null) {
       return res.status(400).send('<div class="alert alert-warning m-3">Invalid System ID.</div>');
     }
-    const systemId = Number(rawId);
 
     const summary = await getSystemSummary(pool, systemId);
     if (!summary) {
