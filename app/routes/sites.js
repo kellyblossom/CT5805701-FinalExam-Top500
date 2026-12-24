@@ -42,6 +42,15 @@ router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
     const [countries] = await pool.query('SELECT CountryID, CountryName FROM Countries ORDER BY CountryName ASC');
+    if (countries.length === 0) {
+      return res.render('sites', {
+        countries: [],
+        selectedCountry: '',
+        rows: [],
+        countryMeta: null,
+        keyword: ''
+      });
+    }
     const defaultCountry = countries.find((c) => c.CountryName === 'United States') || countries[0];
     let selectedCountry = defaultCountry.CountryID;
     if (req.query.countryId !== undefined && req.query.countryId !== '') {
@@ -71,7 +80,65 @@ router.get('/table', async (req, res, next) => {
     }
     const pool = req.app.locals.pool;
     const data = await querySites(pool, countryId, req.query.q || '');
+    const qTrim = (req.query.q || '').trim();
+    res.setHeader('HX-Push-Url', `/sites?countryId=${countryId}${qTrim ? `&q=${encodeURIComponent(qTrim)}` : ''}`);
     res.render('partials/sites_table', { ...data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Site Drill-Down: show all unique supercomputers hosted at a given SiteID
+router.get('/:id', async (req, res, next) => {
+  try {
+    const siteId = parsePositiveInt(req.params.id);
+    if (siteId === null) {
+      return res.status(400).send('<div class="alert alert-warning m-3">Invalid Site ID.</div>');
+    }
+
+    const pool = req.app.locals.pool;
+    const [[site]] = await pool.query(`
+      SELECT s.SiteID, s.SiteName, s.CountryID, c.CountryName, rg.RegionName, ct.ContinentName
+      FROM Sites s
+      JOIN Countries c   ON c.CountryID   = s.CountryID
+      JOIN Regions rg    ON rg.RegionID   = c.RegionID
+      JOIN Continents ct ON ct.ContinentID = c.ContinentID
+      WHERE s.SiteID = ?
+    `, [siteId]);
+
+    if (!site) {
+      return res.status(404).render('not_found', { path: req.originalUrl });
+    }
+
+    const [systems] = await pool.query(`
+      SELECT
+        r.SystemID,
+        vs.LatestComputer,
+        vs.LatestManufacturer,
+        vs.FirstYearAppear,
+        COUNT(*)       AS SiteAppearances,
+        MIN(r.RankPos) AS BestRankAtSite,
+        MAX(r.Rmax)    AS PeakRmaxAtSite,
+        MAX(r.TotalCores) AS PeakCoresAtSite
+      FROM Rankings r
+      JOIN v_SystemSummary vs ON vs.SystemID = r.SystemID
+      WHERE r.SiteID = ?
+      GROUP BY r.SystemID, vs.LatestComputer, vs.LatestManufacturer, vs.FirstYearAppear
+      ORDER BY BestRankAtSite ASC, PeakRmaxAtSite DESC
+    `, [siteId]);
+
+    const totalEntries = systems.reduce((sum, s) => sum + Number(s.SiteAppearances || 0), 0);
+    const bestRank = systems.length ? Math.min(...systems.map((s) => Number(s.BestRankAtSite))) : null;
+    const peakRmax = systems.length ? Math.max(...systems.map((s) => Number(s.PeakRmaxAtSite))) : 0;
+
+    res.render('site_detail', {
+      site,
+      systems,
+      uniqueSystems: systems.length,
+      totalEntries,
+      bestRank,
+      peakRmax
+    });
   } catch (err) {
     next(err);
   }

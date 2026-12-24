@@ -10,8 +10,8 @@
       hx-target="#continents-results"
       hx-trigger="change, submit">
   <div class="col-md-5">
-    <label class="form-label small fw-semibold text-muted mb-1">Select Top 500 List</label>
-    <select name="listId" class="form-select form-select-sm">
+    <label for="continents-list" class="form-label small fw-semibold text-muted mb-1">Select Top 500 List</label>
+    <select id="continents-list" name="listId" class="form-select form-select-sm">
       {{#each lists}}
       <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
       {{/each}}

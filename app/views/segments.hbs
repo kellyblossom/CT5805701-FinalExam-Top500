@@ -10,24 +10,24 @@
       hx-target="#segments-results"
       hx-trigger="change, submit">
   <div class="col-md-4">
-    <label class="form-label small fw-semibold text-muted mb-1">Country</label>
-    <select name="countryId" class="form-select form-select-sm">
+    <label for="segments-country" class="form-label small fw-semibold text-muted mb-1">Country</label>
+    <select id="segments-country" name="countryId" class="form-select form-select-sm">
       {{#each countries}}
       <option value="{{this.CountryID}}" {{#if (eq ../selectedCountry this.CountryID)}}selected{{/if}}>{{this.CountryName}}</option>
       {{/each}}
     </select>
   </div>
   <div class="col-md-4">
-    <label class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
-    <select name="listId" class="form-select form-select-sm">
+    <label for="segments-list" class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
+    <select id="segments-list" name="listId" class="form-select form-select-sm">
       {{#each lists}}
       <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
       {{/each}}
     </select>
   </div>
   <div class="col-md-4">
-    <label class="form-label small fw-semibold text-muted mb-1">Order Segments By</label>
-    <select name="sort" class="form-select form-select-sm">
+    <label for="segments-sort" class="form-label small fw-semibold text-muted mb-1">Order Segments By</label>
+    <select id="segments-sort" name="sort" class="form-select form-select-sm">
       <option value="cores_desc" {{#if (eq sort "cores_desc")}}selected{{/if}}>Total Cores DESC</option>
       <option value="name_asc" {{#if (eq sort "name_asc")}}selected{{/if}}>Segment Name A → Z</option>
     </select>

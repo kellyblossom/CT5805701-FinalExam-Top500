@@ -38,6 +38,15 @@ router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
+    if (lists.length === 0) {
+      return res.render('continents', {
+        lists: [],
+        selectedList: '',
+        rows: [],
+        totalCount: 0,
+        selectedListLabel: 'No Lists Loaded'
+      });
+    }
     let selectedList = lists[0].ListID;
     if (req.query.listId !== undefined && req.query.listId !== '') {
       selectedList = parsePositiveInt(req.query.listId);
@@ -65,6 +74,7 @@ router.get('/table', async (req, res, next) => {
     }
     const pool = req.app.locals.pool;
     const data = await queryContinents(pool, listId);
+    res.setHeader('HX-Push-Url', `/continents?listId=${listId}`);
     res.render('partials/continents_table', { ...data });
   } catch (err) {
     next(err);

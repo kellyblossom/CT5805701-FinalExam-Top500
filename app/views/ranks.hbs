@@ -10,20 +10,20 @@
       hx-target="#ranks-results"
       hx-trigger="submit, change from:select">
   <div class="col-md-4">
-    <label class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
-    <select name="listId" class="form-select form-select-sm">
+    <label for="ranks-list" class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
+    <select id="ranks-list" name="listId" class="form-select form-select-sm">
       {{#each lists}}
       <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
       {{/each}}
     </select>
   </div>
   <div class="col-6 col-md-3">
-    <label class="form-label small fw-semibold text-muted mb-1">Min Rank (1–500)</label>
-    <input type="number" name="minRank" value="{{minRank}}" min="1" max="500" class="form-control form-control-sm" required />
+    <label for="ranks-min" class="form-label small fw-semibold text-muted mb-1">Min Rank (1–500)</label>
+    <input id="ranks-min" type="number" name="minRank" value="{{minRank}}" min="1" max="500" class="form-control form-control-sm" required />
   </div>
   <div class="col-6 col-md-3">
-    <label class="form-label small fw-semibold text-muted mb-1">Max Rank (1–500)</label>
-    <input type="number" name="maxRank" value="{{maxRank}}" min="1" max="500" class="form-control form-control-sm" required />
+    <label for="ranks-max" class="form-label small fw-semibold text-muted mb-1">Max Rank (1–500)</label>
+    <input id="ranks-max" type="number" name="maxRank" value="{{maxRank}}" min="1" max="500" class="form-control form-control-sm" required />
   </div>
   <div class="col-md-2">
     <button type="submit" class="btn btn-teal btn-sm w-100">
@@ -33,13 +33,17 @@
   <div class="col-12 d-flex flex-wrap align-items-center gap-2 pt-1">
     <span class="small fw-semibold text-muted">Quick presets:</span>
     <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
-            hx-get="/ranks/table?minRank=1&amp;maxRank=10" hx-include="[name='listId']" hx-target="#ranks-results">Top 10</button>
+            data-preset-min="1" data-preset-max="10"
+            hx-get="/ranks/table?minRank=1&amp;maxRank=10" hx-include="#ranks-list" hx-target="#ranks-results">Top 10</button>
     <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
-            hx-get="/ranks/table?minRank=1&amp;maxRank=25" hx-include="[name='listId']" hx-target="#ranks-results">Top 25</button>
+            data-preset-min="1" data-preset-max="25"
+            hx-get="/ranks/table?minRank=1&amp;maxRank=25" hx-include="#ranks-list" hx-target="#ranks-results">Top 25</button>
     <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
-            hx-get="/ranks/table?minRank=1&amp;maxRank=50" hx-include="[name='listId']" hx-target="#ranks-results">Top 50</button>
+            data-preset-min="1" data-preset-max="50"
+            hx-get="/ranks/table?minRank=1&amp;maxRank=50" hx-include="#ranks-list" hx-target="#ranks-results">Top 50</button>
     <button type="button" class="btn btn-outline-teal btn-sm py-0 px-3"
-            hx-get="/ranks/table?minRank=401&amp;maxRank=500" hx-include="[name='listId']" hx-target="#ranks-results">401–500</button>
+            data-preset-min="401" data-preset-max="500"
+            hx-get="/ranks/table?minRank=401&amp;maxRank=500" hx-include="#ranks-list" hx-target="#ranks-results">401–500</button>
   </div>
 </form>
 

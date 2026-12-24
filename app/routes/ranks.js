@@ -53,6 +53,16 @@ router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
+    if (lists.length === 0) {
+      return res.render('ranks', {
+        lists: [],
+        selectedList: '',
+        minRank: 1,
+        maxRank: 25,
+        rows: [],
+        selectedListLabel: 'No Lists Loaded'
+      });
+    }
     let selectedList = lists[0].ListID;
     if (req.query.listId !== undefined && req.query.listId !== '') {
       selectedList = parsePositiveInt(req.query.listId);
@@ -96,6 +106,7 @@ router.get('/table', async (req, res, next) => {
     }
     const pool = req.app.locals.pool;
     const data = await queryRanks(pool, { listId, ...parsed });
+    res.setHeader('HX-Push-Url', `/ranks?listId=${listId}&minRank=${parsed.minRank}&maxRank=${parsed.maxRank}`);
     res.render('partials/ranks_table', { ...data });
   } catch (err) {
     next(err);

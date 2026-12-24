@@ -46,6 +46,20 @@ router.get('/', async (req, res, next) => {
     const [countries] = await pool.query('SELECT CountryID, CountryName FROM Countries ORDER BY CountryName ASC');
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
 
+    if (countries.length === 0 || lists.length === 0) {
+      return res.render('segments', {
+        countries,
+        lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
+        selectedCountry: '',
+        selectedList: '',
+        sort: 'cores_desc',
+        rows: [],
+        grandTotalCores: 0,
+        countryName: '',
+        listLabelText: 'No Data Loaded'
+      });
+    }
+
     const defaultCountry = countries.find((c) => c.CountryName === 'United States') || countries[0];
     let selectedCountry = defaultCountry.CountryID;
     let selectedList = lists[0].ListID;
@@ -88,6 +102,7 @@ router.get('/table', async (req, res, next) => {
     const pool = req.app.locals.pool;
     const sort = req.query.sort === 'name_asc' ? 'name_asc' : 'cores_desc';
     const data = await querySegments(pool, { countryId, listId, sort });
+    res.setHeader('HX-Push-Url', `/segments?countryId=${countryId}&listId=${listId}&sort=${sort}`);
     res.render('partials/segments_table', { ...data });
   } catch (err) {
     next(err);

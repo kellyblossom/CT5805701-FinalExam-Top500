@@ -101,6 +101,7 @@ router.get('/table', async (req, res, next) => {
     }
     const pool = req.app.locals.pool;
     const data = await queryRegionsData(pool, parsed);
+    res.setHeader('HX-Push-Url', `/regions?listId=${parsed.listId}&regionId=${parsed.regionId}&sort=${parsed.sort}`);
     res.render('partials/regions_table', { ...data });
   } catch (err) {
     next(err);

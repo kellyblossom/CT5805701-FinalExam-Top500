@@ -22,7 +22,9 @@
         {{#each rows}}
         <tr>
           <td class="text-center font-monospace text-muted">{{this.SiteID}}</td>
-          <td class="fw-semibold">{{this.SiteName}}</td>
+          <td>
+            <a href="/sites/{{this.SiteID}}" hx-push-url="true" class="fw-semibold text-decoration-none text-teal">{{this.SiteName}}</a>
+          </td>
           <td class="text-end font-monospace">{{fmtNum this.DistinctSystems}}</td>
           <td class="text-end font-monospace">{{fmtNum this.TotalEntries}}</td>
           <td class="text-center"><span class="rank-pill">#{{this.BestRank}}</span></td>

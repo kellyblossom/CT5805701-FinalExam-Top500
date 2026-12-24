@@ -1,0 +1,83 @@
+<div class="page-header">
+  <div>
+    <a href="/sites?countryId={{site.CountryID}}" hx-push-url="true" class="small text-teal text-decoration-none">
+      <i class="bi bi-arrow-left me-1"></i>Back to {{site.CountryName}} Sites
+    </a>
+    <h1 class="page-title mt-1">{{site.SiteName}}</h1>
+    <p class="page-subtitle">
+      SiteID: <strong>{{site.SiteID}}</strong> • {{site.CountryName}} ({{site.ContinentName}} • {{site.RegionName}})
+    </p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Unique Systems</div>
+      <div class="kpi-value">{{fmtNum uniqueSystems}}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Total List Entries</div>
+      <div class="kpi-value">{{fmtNum totalEntries}}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Best Rank</div>
+      <div class="kpi-value">{{#if bestRank}}#{{bestRank}}{{else}}—{{/if}}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Peak Rmax</div>
+      <div class="kpi-value" style="font-size: 1.1rem;">{{fmtDecimal peakRmax 1}}</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span><i class="bi bi-cpu text-teal me-2"></i>Supercomputers Hosted at This Site</span>
+    <span class="small text-muted">Showing <strong class="text-teal">{{fmtNum systems.length}}</strong> systems</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="text-center">Best Rank</th>
+          <th>System / Latest Spec</th>
+          <th>Manufacturer</th>
+          <th class="text-center">Lists at Site</th>
+          <th class="text-end">Peak Rmax</th>
+          <th class="text-end">Peak Cores</th>
+          <th class="text-center">Timeline</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each systems}}
+        <tr>
+          <td class="text-center"><span class="rank-pill">#{{this.BestRankAtSite}}</span></td>
+          <td>
+            <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="fw-semibold text-decoration-none text-dark">{{this.LatestComputer}}</a>
+            <div class="small text-muted">ID: {{this.SystemID}} • First seen: {{this.FirstYearAppear}}</div>
+          </td>
+          <td>{{this.LatestManufacturer}}</td>
+          <td class="text-center font-monospace">{{fmtNum this.SiteAppearances}}</td>
+          <td class="text-end font-monospace">{{fmtDecimal this.PeakRmaxAtSite 1}}</td>
+          <td class="text-end font-monospace">{{fmtNum this.PeakCoresAtSite}}</td>
+          <td class="text-center">
+            <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="btn btn-sm btn-outline-teal text-nowrap">
+              <i class="bi bi-clock-history me-1"></i>History
+            </a>
+          </td>
+        </tr>
+        {{/each}}
+        {{^systems}}
+        <tr><td colspan="7" class="text-center text-muted py-4">No supercomputers recorded at this site.</td></tr>
+        {{/systems}}
+      </tbody>
+    </table>
+  </div>
+</div>
