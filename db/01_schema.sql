@@ -66,7 +66,9 @@ CREATE TABLE IF NOT EXISTS Lists (
   ListYear  SMALLINT NOT NULL,
   ListMonth TINYINT  NOT NULL,
   PRIMARY KEY (ListID),
-  UNIQUE KEY uq_list_year_month (ListYear, ListMonth)
+  UNIQUE KEY uq_list_year_month (ListYear, ListMonth),
+  CONSTRAINT chk_lists_year  CHECK (ListYear >= 1993),
+  CONSTRAINT chk_lists_month CHECK (ListMonth IN (6, 11))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Lookup table of system Manufacturers (80 canonical names; 'Dell EMC'/'DELL EMC' unified by utf8mb4_unicode_ci)
@@ -126,7 +128,12 @@ CREATE TABLE IF NOT EXISTS Rankings (
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_rankings_site
     FOREIGN KEY (SiteID) REFERENCES Sites (SiteID)
-    ON UPDATE CASCADE ON DELETE RESTRICT
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT chk_rankings_rank  CHECK (RankPos BETWEEN 1 AND 500),
+  CONSTRAINT chk_rankings_rmax  CHECK (Rmax >= 0),
+  CONSTRAINT chk_rankings_rpeak CHECK (Rpeak >= 0),
+  CONSTRAINT chk_rankings_cores CHECK (TotalCores > 0),
+  CONSTRAINT chk_rankings_year  CHECK (YearAppear >= 1993)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10. SQL View deriving latest snapshot & lifetime aggregates per System (zero redundant storage!)
