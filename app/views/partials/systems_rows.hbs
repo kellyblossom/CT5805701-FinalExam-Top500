@@ -11,9 +11,13 @@
   <td class="text-end font-monospace">{{fmtDecimal this.PeakRmax 1}}</td>
   <td class="text-end font-monospace">{{fmtNum this.PeakCores}}</td>
   <td class="text-center">
-    <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="btn btn-sm btn-outline-teal text-nowrap">
-      <i class="bi bi-clock-history me-1"></i>History
-    </a>
+    <div class="d-inline-flex gap-1 align-items-center">
+      <button type="button" class="btn btn-sm btn-outline-teal px-2 py-0" data-pick-slot="a" data-pick-id="{{this.SystemID}}" title="Set as System A">+A</button>
+      <button type="button" class="btn btn-sm btn-outline-teal px-2 py-0" data-pick-slot="b" data-pick-id="{{this.SystemID}}" title="Set as System B">+B</button>
+      <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="btn btn-sm btn-outline-teal text-nowrap">
+        <i class="bi bi-clock-history me-1"></i>History
+      </a>
+    </div>
   </td>
 </tr>
 {{/each}}

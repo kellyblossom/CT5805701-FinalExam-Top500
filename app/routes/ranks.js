@@ -29,6 +29,7 @@ async function queryRanks(pool, { listId, minRank, maxRank }) {
       r.YearAppear,
       m.ManufacturerName,
       seg.SegmentName,
+      r.SiteID,
       s.SiteName,
       c.CountryName
     FROM Rankings r
@@ -73,11 +74,13 @@ router.get('/', async (req, res, next) => {
     const parsed = parseRange(req.query.minRank, req.query.maxRank);
 
     if (parsed.error) {
+      const safeMin = Array.isArray(req.query.minRank) ? req.query.minRank[0] : req.query.minRank;
+      const safeMax = Array.isArray(req.query.maxRank) ? req.query.maxRank[0] : req.query.maxRank;
       return res.render('ranks', {
         lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
         selectedList,
-        minRank: req.query.minRank || 1,
-        maxRank: req.query.maxRank || 25,
+        minRank: safeMin || 1,
+        maxRank: safeMax || 25,
         error: parsed.error,
         rows: []
       });

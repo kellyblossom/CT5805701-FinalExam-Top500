@@ -159,7 +159,7 @@
             <div class="small text-muted">ID: {{this.SystemID}}</div>
           </td>
           <td>
-            <div class="fw-medium">{{this.SiteName}}</div>
+            <a href="/sites/{{this.SiteID}}" hx-push-url="true" class="fw-medium text-decoration-none text-teal">{{this.SiteName}}</a>
             <div class="small text-muted">{{this.CountryName}}</div>
           </td>
           <td><span class="badge bg-teal-soft text-teal">{{this.SegmentName}}</span></td>

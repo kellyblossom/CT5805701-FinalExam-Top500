@@ -1,15 +1,15 @@
 const express = require('express');
-const { parsePositiveInt } = require('../utils/validate');
+const { parsePositiveInt, normalizeSearchQuery, escapeLike } = require('../utils/validate');
 
 const router = express.Router();
 
 async function querySites(pool, countryId, keyword) {
   const params = [countryId];
   let kwSql = '';
-  const trimmed = (keyword || '').trim();
+  const trimmed = normalizeSearchQuery(keyword);
   if (trimmed) {
-    kwSql = 'AND s.SiteName LIKE ?';
-    params.push(`%${trimmed}%`);
+    kwSql = "AND s.SiteName LIKE ? ESCAPE '\\\\'";
+    params.push(`%${escapeLike(trimmed)}%`);
   }
 
   const [rows] = await pool.query(`
@@ -59,7 +59,7 @@ router.get('/', async (req, res, next) => {
         return res.status(400).send('<div class="alert alert-warning m-3">Invalid Country ID parameter.</div>');
       }
     }
-    const keyword = req.query.q || '';
+    const keyword = normalizeSearchQuery(req.query.q);
 
     const data = await querySites(pool, selectedCountry, keyword);
     res.render('sites', {
@@ -79,8 +79,8 @@ router.get('/table', async (req, res, next) => {
       return res.status(400).send('<div class="alert alert-warning">Invalid Country ID parameter.</div>');
     }
     const pool = req.app.locals.pool;
-    const data = await querySites(pool, countryId, req.query.q || '');
-    const qTrim = (req.query.q || '').trim();
+    const qTrim = normalizeSearchQuery(req.query.q);
+    const data = await querySites(pool, countryId, qTrim);
     res.setHeader('HX-Push-Url', `/sites?countryId=${countryId}${qTrim ? `&q=${encodeURIComponent(qTrim)}` : ''}`);
     res.render('partials/sites_table', { ...data });
   } catch (err) {

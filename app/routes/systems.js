@@ -1,18 +1,18 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
-const { parsePositiveInt, parseNonNegativeInt } = require('../utils/validate');
+const { parsePositiveInt, parseNonNegativeInt, normalizeSearchQuery, escapeLike } = require('../utils/validate');
 
 const router = express.Router();
 const PAGE_SIZE = 30;
 
 // Uses the v_SystemSummary SQL VIEW (derived strictly from 3NF Rankings — zero redundant storage)
 async function searchSystems(pool, keyword, offset = 0) {
-  const trimmed = (keyword || '').trim();
+  const trimmed = normalizeSearchQuery(keyword);
   const params = [];
   let whereSql = '';
   if (trimmed) {
-    whereSql = 'WHERE LatestComputer LIKE ? OR CAST(SystemID AS CHAR) LIKE ? OR LatestManufacturer LIKE ?';
-    const like = `%${trimmed}%`;
+    whereSql = "WHERE LatestComputer LIKE ? ESCAPE '\\\\' OR CAST(SystemID AS CHAR) LIKE ? ESCAPE '\\\\' OR LatestManufacturer LIKE ? ESCAPE '\\\\'";
+    const like = `%${escapeLike(trimmed)}%`;
     params.push(like, like, like);
   }
 
@@ -80,20 +80,22 @@ async function getSystemSummary(pool, systemId) {
 
   return {
     ...sys,
+    hasRawAnomaly: Number(sys.PeakRmax) > Number(sys.PeakRpeak),
     EfficiencyPct: sys.PeakRpeak ? ((Number(sys.PeakRmax) / Number(sys.PeakRpeak)) * 100).toFixed(1) : '0.0'
   };
 }
 
-// Main Explorer page + Side-by-Side Comparison selector (all 1,516 systems via shared datalist)
+// Main Explorer page + Side-by-Side Comparison selector (compact top-150 datalist + +A/+B picks for all 1,516 systems)
 router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
-    const keyword = req.query.q || '';
+    const keyword = normalizeSearchQuery(req.query.q);
     const pageData = await searchSystems(pool, keyword, 0);
     const [compareOptions] = await pool.query(`
       SELECT SystemID, LatestComputer, BestRank
       FROM v_SystemSummary
       ORDER BY BestRank ASC, SystemID DESC
+      LIMIT 150
     `);
 
     const defaultA = compareOptions[0] ? compareOptions[0].SystemID : '';
@@ -124,12 +126,11 @@ router.get('/search', async (req, res, next) => {
     }
 
     const pool = req.app.locals.pool;
-    const keyword = req.query.q || '';
+    const keyword = normalizeSearchQuery(req.query.q);
     const pageData = await searchSystems(pool, keyword, offset);
 
     if (offset === 0) {
-      const qTrim = keyword.trim();
-      res.setHeader('HX-Push-Url', qTrim ? `/systems?q=${encodeURIComponent(qTrim)}` : '/systems');
+      res.setHeader('HX-Push-Url', keyword ? `/systems?q=${encodeURIComponent(keyword)}` : '/systems');
       return res.render('partials/systems_list', { ...pageData });
     }
     return res.render('partials/systems_rows', { ...pageData });
@@ -178,7 +179,7 @@ router.get('/:id', async (req, res, next) => {
 
     const summary = await getSystemSummary(pool, systemId);
     if (!summary) {
-      return res.status(404).send('<div class="alert alert-warning m-3">Supercomputer not found.</div>');
+      return res.status(404).render('not_found', { path: req.originalUrl });
     }
 
     const [history] = await pool.query(`
@@ -193,6 +194,7 @@ router.get('/:id', async (req, res, next) => {
         r.ComputerSpec,
         m.ManufacturerName,
         seg.SegmentName,
+        r.SiteID,
         s.SiteName,
         c.CountryName
       FROM Rankings r
@@ -211,6 +213,7 @@ router.get('/:id', async (req, res, next) => {
         ...row,
         ListLabel: formatListLabel(row.ListID, row.ListYear, row.ListMonth),
         PrevRank: prev ? prev.RankPos : null,
+        isRawAnomaly: Number(row.Rmax) > Number(row.Rpeak),
         EfficiencyPct: row.Rpeak ? ((Number(row.Rmax) / Number(row.Rpeak)) * 100).toFixed(1) : '0.0'
       };
     }).reverse();

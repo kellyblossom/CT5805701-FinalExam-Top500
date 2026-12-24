@@ -33,7 +33,7 @@
   <div class="col-6 col-md-3">
     <div class="kpi-card">
       <div class="kpi-label">Efficiency (Rmax/Rpeak)</div>
-      <div class="kpi-value">{{summary.EfficiencyPct}}%</div>
+      <div class="kpi-value">{{summary.EfficiencyPct}}%{{#if summary.hasRawAnomaly}}<span class="text-warning ms-1" title="Upstream TOP500 TSV anomaly preserved verbatim">*</span>{{/if}}</div>
     </div>
   </div>
 </div>
@@ -66,14 +66,14 @@
           <td class="text-center"><span class="{{rankDeltaClass this.RankPos this.PrevRank}}">{{rankDelta this.RankPos this.PrevRank}}</span></td>
           <td class="text-end font-monospace">{{fmtDecimal this.Rmax 1}}</td>
           <td class="text-end font-monospace">{{fmtDecimal this.Rpeak 1}}</td>
-          <td class="text-end font-monospace">{{this.EfficiencyPct}}%</td>
+          <td class="text-end font-monospace">{{this.EfficiencyPct}}%{{#if this.isRawAnomaly}}<span class="text-warning fw-bold ms-1" title="Raw TOP500 upstream anomaly: Rmax &gt; Rpeak">*</span>{{/if}}</td>
           <td class="text-end font-monospace">{{fmtNum this.TotalCores}}</td>
           <td>
             <div>{{this.ManufacturerName}}</div>
             <div class="small text-muted">{{this.SegmentName}}</div>
           </td>
           <td>
-            <div>{{this.SiteName}}</div>
+            <a href="/sites/{{this.SiteID}}" hx-push-url="true" class="text-decoration-none text-teal">{{this.SiteName}}</a>
             <div class="small text-muted">{{this.CountryName}}</div>
           </td>
         </tr>
@@ -81,4 +81,9 @@
       </tbody>
     </table>
   </div>
+  {{#if summary.hasRawAnomaly}}
+  <div class="px-3 py-2 border-top bg-light small text-muted">
+    <strong class="text-warning">*</strong> Note: In the official source TSV (Lists 56–57), this system has <code>Rmax &gt; Rpeak</code>. Values are preserved verbatim without silent alteration.
+  </div>
+  {{/if}}
 </div>

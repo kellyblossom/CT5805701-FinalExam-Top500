@@ -32,7 +32,7 @@
           </td>
           <td>{{this.ManufacturerName}}</td>
           <td>
-            <div>{{this.SiteName}}</div>
+            <a href="/sites/{{this.SiteID}}" hx-push-url="true" class="text-decoration-none text-teal fw-medium">{{this.SiteName}}</a>
             <div class="small text-muted">{{this.CountryName}}</div>
           </td>
           <td><span class="badge bg-light text-dark border">{{this.SegmentName}}</span></td>

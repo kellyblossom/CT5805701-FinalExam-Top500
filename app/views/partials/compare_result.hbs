@@ -62,8 +62,8 @@
       </tr>
       <tr>
         <td class="fw-semibold">Efficiency (Rmax / Rpeak)</td>
-        <td class="font-monospace fw-semibold">{{a.EfficiencyPct}}%</td>
-        <td class="font-monospace fw-semibold">{{b.EfficiencyPct}}%</td>
+        <td class="font-monospace fw-semibold">{{a.EfficiencyPct}}%{{#if a.hasRawAnomaly}}<span class="text-warning ms-1" title="Raw TOP500 upstream anomaly: Rmax &gt; Rpeak">*</span>{{/if}}</td>
+        <td class="font-monospace fw-semibold">{{b.EfficiencyPct}}%{{#if b.hasRawAnomaly}}<span class="text-warning ms-1" title="Raw TOP500 upstream anomaly: Rmax &gt; Rpeak">*</span>{{/if}}</td>
       </tr>
       <tr>
         <td class="fw-semibold">Site / Segment / Vendor</td>
@@ -73,4 +73,10 @@
     </tbody>
   </table>
 </div>
+{{#if a.hasRawAnomaly}}
+<div class="small text-muted mt-2"><strong class="text-warning">*</strong> Upstream TOP500 TSV anomaly preserved verbatim for System A (<code>Rmax &gt; Rpeak</code>).</div>
+{{/if}}
+{{#if b.hasRawAnomaly}}
+<div class="small text-muted mt-2"><strong class="text-warning">*</strong> Upstream TOP500 TSV anomaly preserved verbatim for System B (<code>Rmax &gt; Rpeak</code>).</div>
+{{/if}}
 {{/if}}
