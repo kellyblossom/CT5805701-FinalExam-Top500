@@ -11,6 +11,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  );
   next();
 });
 
@@ -95,6 +99,7 @@ app.get(/.*/, (req, res, next) => {
     req.path.startsWith('/vendor/') ||
     req.path === '/health' ||
     req.path === '/style.css' ||
+    req.path === '/client.js' ||
     req.path === '/favicon.ico'
   ) {
     return next();
@@ -129,6 +134,14 @@ app.get('/overview', async (req, res, next) => {
       ORDER BY ListYear DESC, ListMonth DESC
       LIMIT 1
     `);
+    if (!latest) {
+      return res.render('overview', {
+        counts,
+        latestLabel: 'No Lists Loaded',
+        latestListId: '',
+        top5: []
+      });
+    }
     const [top5] = await pool.query(`
       SELECT r.RankPos, r.SystemID, r.ComputerSpec, r.Rmax, r.Rpeak, r.TotalCores,
              c.CountryName, s.SiteName, seg.SegmentName
@@ -180,9 +193,37 @@ async function start() {
   } catch (err) {
     console.warn('Warning: initial DB check failed:', err.message);
   }
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Top 500 Supercomputers app listening on http://localhost:${PORT}`);
   });
+
+  // Graceful shutdown: close HTTP server and MySQL pool cleanly on SIGTERM / SIGINT
+  let shuttingDown = false;
+  function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Received ${signal}; shutting down gracefully...`);
+    const forceTimer = setTimeout(() => {
+      console.error('Forced exit after shutdown timeout.');
+      process.exit(1);
+    }, 5000);
+    forceTimer.unref();
+
+    server.close(async () => {
+      try {
+        await pool.end();
+        console.log('MySQL connection pool closed.');
+      } catch (err) {
+        console.error('Error closing MySQL pool:', err.message);
+      } finally {
+        clearTimeout(forceTimer);
+        process.exit(0);
+      }
+    });
+  }
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 start();

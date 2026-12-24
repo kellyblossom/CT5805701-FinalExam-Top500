@@ -11,6 +11,7 @@
   <link href="/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/style.css" rel="stylesheet" />
   <script src="/vendor/htmx.min.js"></script>
+  <script src="/client.js" defer></script>
 </head>
 <body hx-boost:inherited="true" hx-target:inherited="#main" hx-swap:inherited="show:none">
   <!-- Sticky Executive Top Navbar -->
@@ -73,22 +74,5 @@
       </div>
     </div>
   </footer>
-
-  <script>
-    (function () {
-      function syncActiveNav() {
-        const path = window.location.pathname === '/' ? '/overview' : window.location.pathname;
-        document.querySelectorAll('.exec-nav-link').forEach((el) => {
-          const route = el.getAttribute('data-route');
-          const active = path === route || (route !== '/overview' && path.startsWith(route + '/'));
-          el.classList.toggle('active', active);
-        });
-      }
-      document.addEventListener('DOMContentLoaded', syncActiveNav);
-      document.addEventListener('htmx:after:process', syncActiveNav);
-      document.addEventListener('htmx:afterSettle', syncActiveNav);
-      window.addEventListener('popstate', syncActiveNav);
-    })();
-  </script>
 </body>
 </html>
