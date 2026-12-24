@@ -1,7 +1,7 @@
 <div class="panel">
   <div class="panel-header">
     <span><i class="bi bi-cpu text-teal me-2"></i>Matching Supercomputers</span>
-    <span class="small text-muted">Showing <strong class="text-teal">{{fmtNum rows.length}}</strong> systems</span>
+    <span class="small text-muted">Total matched: <strong class="text-teal">{{fmtNum totalCount}}</strong></span>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
@@ -17,29 +17,8 @@
           <th class="text-center">Timeline</th>
         </tr>
       </thead>
-      <tbody>
-        {{#each rows}}
-        <tr>
-          <td class="text-center"><span class="rank-pill">#{{this.BestRank}}</span></td>
-          <td>
-            <div class="fw-semibold">{{this.LatestComputer}}</div>
-            <div class="small text-muted">ID: {{this.SystemID}} • First seen: {{this.FirstYearAppear}}</div>
-          </td>
-          <td>{{this.LatestManufacturer}}</td>
-          <td>{{this.LatestCountry}}</td>
-          <td class="text-center font-monospace">{{this.ListAppearances}}</td>
-          <td class="text-end font-monospace">{{fmtDecimal this.PeakRmax 1}}</td>
-          <td class="text-end font-monospace">{{fmtNum this.PeakCores}}</td>
-          <td class="text-center">
-            <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="btn btn-sm btn-outline-teal text-nowrap">
-              <i class="bi bi-clock-history me-1"></i>History
-            </a>
-          </td>
-        </tr>
-        {{/each}}
-        {{^rows}}
-        <tr><td colspan="8" class="text-center text-muted py-4">No supercomputers matched your search.</td></tr>
-        {{/rows}}
+      <tbody id="systems-tbody">
+        {{> systems_rows}}
       </tbody>
     </table>
   </div>

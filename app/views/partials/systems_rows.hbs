@@ -1,0 +1,32 @@
+{{#each rows}}
+<tr>
+  <td class="text-center"><span class="rank-pill">#{{this.BestRank}}</span></td>
+  <td>
+    <div class="fw-semibold">{{this.LatestComputer}}</div>
+    <div class="small text-muted">ID: {{this.SystemID}} • First seen: {{this.FirstYearAppear}}</div>
+  </td>
+  <td>{{this.LatestManufacturer}}</td>
+  <td>{{this.LatestCountry}}</td>
+  <td class="text-center font-monospace">{{this.ListAppearances}}</td>
+  <td class="text-end font-monospace">{{fmtDecimal this.PeakRmax 1}}</td>
+  <td class="text-end font-monospace">{{fmtNum this.PeakCores}}</td>
+  <td class="text-center">
+    <a href="/systems/{{this.SystemID}}" hx-push-url="true" class="btn btn-sm btn-outline-teal text-nowrap">
+      <i class="bi bi-clock-history me-1"></i>History
+    </a>
+  </td>
+</tr>
+{{/each}}
+{{#if hasMore}}
+<tr hx-get="/systems/search?q={{encodedKeyword}}&amp;offset={{nextOffset}}"
+    hx-trigger="revealed"
+    hx-swap="outerHTML">
+  <td colspan="8" class="text-center text-muted py-3 small">
+    <span class="spinner-border spinner-border-sm me-2 text-teal" role="status"></span>
+    Loading more supercomputers...
+  </td>
+</tr>
+{{/if}}
+{{^rows}}
+<tr><td colspan="8" class="text-center text-muted py-4">No supercomputers matched your search.</td></tr>
+{{/rows}}

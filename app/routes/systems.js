@@ -1,11 +1,12 @@
 const express = require('express');
 const { formatListLabel } = require('../config');
-const { parsePositiveInt } = require('../utils/validate');
+const { parsePositiveInt, parseNonNegativeInt } = require('../utils/validate');
 
 const router = express.Router();
+const PAGE_SIZE = 30;
 
 // Uses the v_SystemSummary SQL VIEW (derived strictly from 3NF Rankings — zero redundant storage)
-async function searchSystems(pool, keyword) {
+async function searchSystems(pool, keyword, offset = 0) {
   const trimmed = (keyword || '').trim();
   const params = [];
   let whereSql = '';
@@ -15,7 +16,7 @@ async function searchSystems(pool, keyword) {
     params.push(like, like, like);
   }
 
-  const [rows] = await pool.query(`
+  const [rawRows] = await pool.query(`
     SELECT
       SystemID,
       LatestComputer,
@@ -30,10 +31,29 @@ async function searchSystems(pool, keyword) {
     FROM v_SystemSummary
     ${whereSql}
     ORDER BY BestRank ASC, PeakRmax DESC
-    LIMIT 60
-  `, params);
+    LIMIT ? OFFSET ?
+  `, [...params, PAGE_SIZE + 1, offset]);
 
-  return rows;
+  const hasMore = rawRows.length > PAGE_SIZE;
+  const rows = hasMore ? rawRows.slice(0, PAGE_SIZE) : rawRows;
+  const nextOffset = offset + rows.length;
+
+  let totalCount = null;
+  if (offset === 0) {
+    const [[cntRow]] = await pool.query(
+      `SELECT COUNT(*) AS total FROM v_SystemSummary ${whereSql}`,
+      params
+    );
+    totalCount = Number(cntRow.total || 0);
+  }
+
+  return {
+    rows,
+    hasMore,
+    nextOffset,
+    totalCount,
+    encodedKeyword: encodeURIComponent(trimmed)
+  };
 }
 
 async function getSystemSummary(pool, systemId) {
@@ -64,28 +84,27 @@ async function getSystemSummary(pool, systemId) {
   };
 }
 
-// Main Explorer page + Side-by-Side Comparison selector
+// Main Explorer page + Side-by-Side Comparison selector (all 1,516 systems via shared datalist)
 router.get('/', async (req, res, next) => {
   try {
     const pool = req.app.locals.pool;
     const keyword = req.query.q || '';
-    const rows = await searchSystems(pool, keyword);
+    const pageData = await searchSystems(pool, keyword, 0);
     const [compareOptions] = await pool.query(`
       SELECT SystemID, LatestComputer, BestRank
       FROM v_SystemSummary
       ORDER BY BestRank ASC, SystemID DESC
-      LIMIT 150
     `);
 
-    const defaultA = compareOptions[0] ? compareOptions[0].SystemID : null;
+    const defaultA = compareOptions[0] ? compareOptions[0].SystemID : '';
     const defaultB = compareOptions[1] ? compareOptions[1].SystemID : defaultA;
 
     res.render('systems', {
       keyword,
-      rows,
+      ...pageData,
       compareOptions: compareOptions.map((o) => ({
         SystemID: o.SystemID,
-        label: `#${o.BestRank} — ${o.LatestComputer.slice(0, 58)}${o.LatestComputer.length > 58 ? '…' : ''} (ID ${o.SystemID})`
+        label: `#${o.BestRank} ${o.LatestComputer.slice(0, 44)}${o.LatestComputer.length > 44 ? '…' : ''}`
       })),
       defaultA,
       defaultB
@@ -95,12 +114,25 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// HTMX Active Search fragment
+// HTMX Active Search & Infinite Scroll fragment
 router.get('/search', async (req, res, next) => {
   try {
+    const rawOffset = req.query.offset;
+    const offset = rawOffset === undefined || rawOffset === '' ? 0 : parseNonNegativeInt(rawOffset);
+    if (offset === null) {
+      return res.status(400).send('<div class="alert alert-warning mb-0">Invalid offset parameter.</div>');
+    }
+
     const pool = req.app.locals.pool;
-    const rows = await searchSystems(pool, req.query.q || '');
-    res.render('partials/systems_list', { rows });
+    const keyword = req.query.q || '';
+    const pageData = await searchSystems(pool, keyword, offset);
+
+    if (offset === 0) {
+      const qTrim = keyword.trim();
+      res.setHeader('HX-Push-Url', qTrim ? `/systems?q=${encodeURIComponent(qTrim)}` : '/systems');
+      return res.render('partials/systems_list', { ...pageData });
+    }
+    return res.render('partials/systems_rows', { ...pageData });
   } catch (err) {
     next(err);
   }
@@ -113,7 +145,7 @@ router.get('/compare', async (req, res, next) => {
     const idA = parsePositiveInt(req.query.sysA);
     const idB = parsePositiveInt(req.query.sysB);
     if (idA === null || idB === null) {
-      return res.status(400).render('partials/compare_result', { error: 'Please select two valid supercomputers.' });
+      return res.status(400).render('partials/compare_result', { error: 'Please select two valid numeric System IDs.' });
     }
     const [a, b] = await Promise.all([
       getSystemSummary(pool, idA),
@@ -125,6 +157,7 @@ router.get('/compare', async (req, res, next) => {
     res.render('partials/compare_result', {
       a,
       b,
+      sameSystem: idA === idB,
       maxRmax: Math.max(Number(a.PeakRmax), Number(b.PeakRmax)) || 1,
       maxRpeak: Math.max(Number(a.PeakRpeak), Number(b.PeakRpeak)) || 1,
       maxCores: Math.max(Number(a.PeakCores), Number(b.PeakCores)) || 1
