@@ -15,12 +15,13 @@ app.use((req, res, next) => {
     'Content-Security-Policy',
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
   );
+  res.setHeader('Vary', 'HX-Request, HX-History-Restore-Request');
   next();
 });
 
-// Parse form bodies before mounting routes (Express 5 requirement)
-app.use(express.urlencoded({ extended: false }));
-app.use(express.json());
+// Parse form bodies before mounting routes (Express 5 requirement) with bounded payload size
+app.use(express.urlencoded({ extended: false, limit: '16kb' }));
+app.use(express.json({ limit: '16kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Serve frontend libraries locally so the app runs offline without external CDNs
@@ -90,7 +91,18 @@ app.get('/health', async (req, res) => {
   }
 });
 
+const PARTIAL_REDIRECT_MAP = {
+  '/regions/table': '/regions',
+  '/continents/table': '/continents',
+  '/sites/table': '/sites',
+  '/segments/table': '/segments',
+  '/ranks/table': '/ranks',
+  '/systems/search': '/systems',
+  '/systems/compare': '/systems'
+};
+
 // Express 5 wildcard middleware: serve full shell on F5/direct load/history restore,
+// redirect direct hits on internal partial endpoints to their parent page,
 // and serve HTMX fragment when HX-Request is present (and not a history restore).
 app.get(/.*/, (req, res, next) => {
   if (
@@ -109,12 +121,28 @@ app.get(/.*/, (req, res, next) => {
   if (isHtmx && !isHistoryRestore) {
     return next();
   }
+
+  const parentRoute = PARTIAL_REDIRECT_MAP[req.path];
+  if (parentRoute) {
+    if (req.path === '/systems/compare') {
+      return res.redirect(302, parentRoute);
+    }
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(req.query || {})) {
+      if (req.path === '/systems/search' && k === 'offset') continue;
+      if (typeof v === 'string' && v !== '') params.set(k, v.slice(0, 120));
+      else if (Array.isArray(v) && typeof v[0] === 'string' && v[0] !== '') params.set(k, v[0].slice(0, 120));
+    }
+    const qs = params.toString();
+    return res.redirect(302, qs ? `${parentRoute}?${qs}` : parentRoute);
+  }
+
   const where = req.originalUrl === '/' ? '/overview' : req.originalUrl;
   return res.render('index', { where });
 });
 
-// Root fragment overview dashboard
-app.get('/overview', async (req, res, next) => {
+// Root & overview fragment dashboard (handles both GET / with HX-Request and GET /overview)
+async function renderOverview(req, res, next) {
   try {
     const [[counts]] = await pool.query(`
       SELECT
@@ -143,7 +171,7 @@ app.get('/overview', async (req, res, next) => {
       });
     }
     const [top5] = await pool.query(`
-      SELECT r.RankPos, r.SystemID, r.ComputerSpec, r.Rmax, r.Rpeak, r.TotalCores,
+      SELECT r.RankPos, r.SystemID, r.SiteID, r.ComputerSpec, r.Rmax, r.Rpeak, r.TotalCores,
              c.CountryName, s.SiteName, seg.SegmentName
       FROM Rankings r
       JOIN Sites s      ON s.SiteID      = r.SiteID
@@ -163,7 +191,10 @@ app.get('/overview', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}
+
+app.get('/', renderOverview);
+app.get('/overview', renderOverview);
 
 // Feature routers will be mounted below in atomic commits (Req 1–6)
 app.use('/systems', require('./routes/systems'));

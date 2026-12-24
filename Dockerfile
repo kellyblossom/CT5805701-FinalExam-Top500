@@ -10,9 +10,10 @@ RUN npm ci --omit=dev && chown -R node:node /app
 # Copy application source code into /app
 COPY --chown=node:node app/ .
 
-# Run as least-privilege non-root user
+# Run as least-privilege non-root user in production mode
 USER node
 
+ENV NODE_ENV=production
 ENV PORT=3000
 EXPOSE 3000
 
