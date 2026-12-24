@@ -45,11 +45,15 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(r.headers.get('x-frame-options'), 'DENY');
     assert.equal(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    const csp = r.headers.get('content-security-policy') || '';
+    assert.match(csp, /script-src 'self'/);
+    assert.match(csp, /frame-ancestors 'none'/);
   });
 
-  it('TC-03: All frontend vendor assets, fonts, CSS, and hero SVG serve locally (offline-ready)', async () => {
+  it('TC-03: All frontend vendor assets, client JS, CSS, and hero SVG serve locally (offline-ready)', async () => {
     const assets = [
       ['/vendor/htmx.min.js', /javascript/],
+      ['/client.js', /javascript/],
       ['/vendor/bootstrap.min.css', /text\/css/],
       ['/vendor/bootstrap-icons/bootstrap-icons.min.css', /text\/css/],
       ['/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2', /woff2|octet-stream/],
@@ -312,5 +316,100 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     const sqli = await get('/systems/search?q=%27%20OR%201=1%20--', HX);
     assert.equal(sqli.status, 200);
     assert.ok(!sqli.text.includes('Server Error'));
+  });
+
+  // ---------------- UX Sync, Drill-Down, Infinite Scroll & A11y ----------------
+  it('TC-21: Filter /table endpoints emit canonical HX-Push-Url headers (never /table)', async () => {
+    const checks = [
+      ['/regions/table?listId=43&regionId=all&sort=rpeak_desc', /^\/regions\?listId=43&regionId=all&sort=rpeak_desc$/],
+      ['/continents/table?listId=43', /^\/continents\?listId=43$/],
+      ['/sites/table?countryId=47&q=Oak%20Ridge', /^\/sites\?countryId=47&q=Oak%20Ridge$/],
+      ['/segments/table?countryId=47&listId=43&sort=name_asc', /^\/segments\?countryId=47&listId=43&sort=name_asc$/],
+      ['/ranks/table?listId=43&minRank=1&maxRank=10', /^\/ranks\?listId=43&minRank=1&maxRank=10$/]
+    ];
+    for (const [url, expectedRe] of checks) {
+      const r = await get(url, HX);
+      assert.equal(r.status, 200, `${url} failed`);
+      const pushed = r.headers.get('hx-push-url') || '';
+      assert.match(pushed, expectedRe, `Bad HX-Push-Url for ${url}: "${pushed}"`);
+      assert.ok(!pushed.includes('/table'), `Must not push /table URL: ${pushed}`);
+    }
+  });
+
+  it('TC-22: Req 3 — Site drill-down (/sites/:id) renders hosted systems and validates bad/missing IDs', async () => {
+    const listPage = await get('/sites', HX);
+    const linkMatch = listPage.text.match(/href="\/sites\/(\d+)"/);
+    assert.ok(linkMatch, 'Expected clickable /sites/:id link in sites table');
+    const siteId = linkMatch[1];
+
+    const detail = await get(`/sites/${siteId}`, HX);
+    assert.equal(detail.status, 200);
+    assert.match(detail.text, /Supercomputers Hosted at This Site/);
+    assert.match(detail.text, /href="\/systems\/\d+"/);
+
+    const bad = await get('/sites/abc', HX);
+    assert.equal(bad.status, 400);
+
+    const missing = await get('/sites/9999999', HX);
+    assert.equal(missing.status, 404);
+  });
+
+  it('TC-23: Req 6 — Infinite scroll emits revealed sentinel on offset=0, streams rows on offset=30, rejects bad offset', async () => {
+    const first = await get('/systems/search?offset=0', HX);
+    assert.equal(first.status, 200);
+    assert.match(first.text, /hx-trigger="revealed"/);
+    assert.match(first.text, /offset=30/);
+    assert.match(first.text, /Total matched:/);
+
+    const next = await get('/systems/search?offset=30', HX);
+    assert.equal(next.status, 200);
+    assert.ok(!next.text.includes('panel-header'), 'offset>0 should return raw <tr> batch, not full panel');
+    assert.match(next.text, /<tr[\s>]/);
+    assert.match(next.text, /offset=60/);
+
+    for (const badOffset of ['-1', 'abc', '1.5', '01']) {
+      const r = await get(`/systems/search?offset=${badOffset}`, HX);
+      assert.equal(r.status, 400, `offset=${badOffset} should return 400`);
+    }
+  });
+
+  it('TC-24: Req 6 — Compare supports systems outside top 150 and shows same-system alert', async () => {
+    const ranks = await get('/ranks/table?listId=43&minRank=220&maxRank=225', HX);
+    const idMatch = ranks.text.match(/href="\/systems\/(\d+)"/);
+    assert.ok(idMatch, 'Expected system ID around rank 220');
+    const lowerRankId = idMatch[1];
+
+    const cmp = await get(`/systems/compare?sysA=180490&sysB=${lowerRankId}`, HX);
+    assert.equal(cmp.status, 200);
+    assert.ok(cmp.text.includes(lowerRankId), 'Expected lower-ranked system in comparison');
+
+    const same = await get('/systems/compare?sysA=180490&sysB=180490', HX);
+    assert.equal(same.status, 200);
+    assert.match(same.text, /alert-info/);
+    assert.match(same.text, /same supercomputer/i);
+  });
+
+  it('TC-25: A11y & CSP hygiene — all labels pair for/id, zero duplicate IDs, zero inline scripts on shell', async () => {
+    const shell = await get('/');
+    assert.equal(shell.status, 200);
+    assert.match(shell.text, /<script src="\/client\.js"/);
+    const inlineScripts = [...shell.text.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/gi)];
+    assert.equal(inlineScripts.length, 0, 'Shell must contain zero inline <script> tags under strict CSP');
+
+    const pages = ['/overview', '/regions', '/continents', '/sites', '/segments', '/ranks', '/systems'];
+    for (const p of pages) {
+      const r = await get(p, HX);
+      assert.equal(r.status, 200, `${p} failed`);
+      const ids = [...r.text.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      const idSet = new Set(ids);
+      assert.equal(ids.length, idSet.size, `Duplicate HTML id found on ${p}`);
+
+      const labels = [...r.text.matchAll(/<label\b([^>]*)>/gi)].map((m) => m[1]);
+      for (const attrs of labels) {
+        const forMatch = attrs.match(/\bfor="([^"]+)"/i);
+        assert.ok(forMatch, `Label missing for="..." on ${p}: <label ${attrs}>`);
+        assert.ok(idSet.has(forMatch[1]), `Label for="${forMatch[1]}" has no matching id on ${p}`);
+      }
+    }
   });
 });

@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { parsePositiveInt } = require('../utils/validate');
+const { parsePositiveInt, parseNonNegativeInt } = require('../utils/validate');
 const { formatListLabel } = require('../config');
 
 describe('Unit Tests — Input Validation & Helpers', () => {
@@ -37,5 +37,18 @@ describe('Unit Tests — Input Validation & Helpers', () => {
     assert.equal(formatListLabel(60, 2018, 6), 'List #60 (Jun 2018)');
     assert.equal(formatListLabel(59, 2018, '11'), 'List #59 (Nov 2018)');
     assert.equal(formatListLabel(58, 2019, '06'), 'List #58 (Jun 2019)');
+  });
+
+  it('UT-05: parseNonNegativeInt accepts zero and positive integers and rejects invalid inputs', () => {
+    assert.equal(parseNonNegativeInt('0'), 0);
+    assert.equal(parseNonNegativeInt(0), 0);
+    assert.equal(parseNonNegativeInt('30'), 30);
+    assert.equal(parseNonNegativeInt(' 120 '), 120);
+    assert.equal(parseNonNegativeInt('-1'), null);
+    assert.equal(parseNonNegativeInt('01'), null);
+    assert.equal(parseNonNegativeInt('1.5'), null);
+    assert.equal(parseNonNegativeInt('abc'), null);
+    assert.equal(parseNonNegativeInt(null), null);
+    assert.equal(parseNonNegativeInt(''), null);
   });
 });

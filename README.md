@@ -59,6 +59,7 @@ The raw dataset `data/data.tsv` contains **9,000 rows × 17 columns** covering *
 
 ```mermaid
 erDiagram
+    direction TB
     Continents ||--o{ Countries : "classifies"
     Regions ||--o{ Countries : "groups UN SDG"
     Countries ||--o{ Sites : "contains"
@@ -203,7 +204,9 @@ CREATE TABLE IF NOT EXISTS Lists (
   ListYear  SMALLINT NOT NULL,
   ListMonth TINYINT  NOT NULL,
   PRIMARY KEY (ListID),
-  UNIQUE KEY uq_list_year_month (ListYear, ListMonth)
+  UNIQUE KEY uq_list_year_month (ListYear, ListMonth),
+  CONSTRAINT chk_lists_year  CHECK (ListYear >= 1993),
+  CONSTRAINT chk_lists_month CHECK (ListMonth IN (6, 11))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Lookup table of system Manufacturers (80 canonical names; 'Dell EMC'/'DELL EMC' unified by utf8mb4_unicode_ci)
@@ -263,7 +266,12 @@ CREATE TABLE IF NOT EXISTS Rankings (
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_rankings_site
     FOREIGN KEY (SiteID) REFERENCES Sites (SiteID)
-    ON UPDATE CASCADE ON DELETE RESTRICT
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT chk_rankings_rank  CHECK (RankPos BETWEEN 1 AND 500),
+  CONSTRAINT chk_rankings_rmax  CHECK (Rmax >= 0),
+  CONSTRAINT chk_rankings_rpeak CHECK (Rpeak >= 0),
+  CONSTRAINT chk_rankings_cores CHECK (TotalCores > 0),
+  CONSTRAINT chk_rankings_year  CHECK (YearAppear >= 1993)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10. SQL View deriving latest snapshot & lifetime aggregates per System (zero redundant storage!)
@@ -552,10 +560,33 @@ SELECT GROUP_CONCAT(SegmentName ORDER BY SegmentName) AS CanonicalSegments FROM 
 ## Task 5 — Deployment with Docker Compose
 
 - `.dockerignore` excludes `.git`, `node_modules`, `.env`, `app/test`, and local assets from the build context.
-- `Dockerfile` places the web application under `/app` and installs production dependencies cleanly via `npm ci --omit=dev`.
+- `Dockerfile` places the web application under `/app`, installs production dependencies cleanly via `npm ci --omit=dev`, and runs Node.js as the least-privilege non-root `USER node`.
 - `compose.yaml` configures MySQL 8 (`healthcheck` + automatic schema/view/ETL initialization) and the Node.js web service (`depends_on: condition: service_healthy` + `healthcheck` probing `GET /health`).
+- Express enforces strict HTTP security headers including `Content-Security-Policy` (`script-src 'self'`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, hidden `X-Powered-By`, and graceful shutdown (`SIGTERM`/`SIGINT` closing the server and `pool.end()`).
 - Frontend assets (`htmx.org@4.0.1`, `bootstrap@5.3.3`, `bootstrap-icons@1.11.3`) are served locally under `/vendor/` so the app runs reliably even offline.
 - Uses default environment fallbacks so `git clone` followed by `docker compose up` starts cleanly without manual `.env` setup.
+
+### Production `.env` Override
+
+Default database credentials are provided only so reviewers can boot the stack in 2 commands. For any shared or production deployment, create a local `.env` file (ignored by `.gitignore`) overriding:
+
+```env
+MYSQL_ROOT_PASSWORD=<strong-root-password>
+MYSQL_DATABASE=top500
+MYSQL_USER=<app-user>
+MYSQL_PASSWORD=<strong-app-password>
+WEB_PORT=3000
+```
+
+### Stopping & Cleaning Up
+
+```bash
+# Stop and remove containers & network, keeping the MySQL volume (data persists)
+docker compose down
+
+# Stop containers AND delete the MySQL volume so schema & ETL re-run from scratch on next up
+docker compose down -v
+```
 
 ### Testing & Verification
 
@@ -566,12 +597,12 @@ cd app
 npm test
 ```
 
-Runs **24 automated test cases** using Node’s built-in `node:test` runner (`app/test/unit.test.js` + `app/test/smoke.test.js`):
+Runs **30 automated test cases** using Node’s built-in `node:test` runner (`app/test/unit.test.js` + `app/test/smoke.test.js`):
 
 | Category | Test IDs | Coverage | Latest Result |
 | :--- | :--- | :--- | :---: |
-| Unit Tests (Helpers & Validation) | `UT-01` – `UT-04` | `parsePositiveInt` (valid, 0, negative, float, leading zero, SQLi, unsafe int) & `formatListLabel` | **4 / 4 PASS** |
-| Infrastructure & Offline Assets | `TC-01` – `TC-03` | `GET /health` DB ping, security headers (`nosniff`, `DENY`, hidden `X-Powered-By`), local `/vendor/` CSS/JS/WOFF2 & hero SVG | **3 / 3 PASS** |
+| Unit Tests (Helpers & Validation) | `UT-01` – `UT-05` | `parsePositiveInt`, `parseNonNegativeInt` (valid, 0, negative, float, leading zero, SQLi, unsafe int) & `formatListLabel` | **5 / 5 PASS** |
+| Infrastructure, CSP & Offline Assets | `TC-01` – `TC-03` | `GET /health` DB ping, security headers (`CSP`, `nosniff`, `DENY`, hidden `X-Powered-By`), local `/vendor/` + `/client.js` CSS/JS/WOFF2 & hero SVG | **3 / 3 PASS** |
 | HTMX 4.0.1 Shell, History & 404 | `TC-04` – `TC-06` | `:inherited` attributes, deep-link escaped `hx-get`, `HX-History-Restore-Request`, friendly `404` on unknown routes & methods | **3 / 3 PASS** |
 | Req 1 — Regions & `Rpeak` | `TC-07` – `TC-09` | Exact TSV ground-truth sum (`7,065,209,256.0` incl. Taiwan), strict `rpeak_desc` order, nonexistent ID empty state | **3 / 3 PASS** |
 | Req 2 — Continents Descending | `TC-10` | Exact total `500` systems & strict DESC ordering on both List #43 (2026-11) and List #60 (2018-06) | **1 / 1 PASS** |
@@ -580,5 +611,6 @@ Runs **24 automated test cases** using Node’s built-in `node:test` runner (`ap
 | Req 5 — Rank Range Boundaries | `TC-15` – `TC-16` | Exact counts for `1..1`, `500..500`, `1..500`, `401..500`; invalid boundaries (`0`, `501`, `min>max`, `1.5`, `abc`) | **2 / 2 PASS** |
 | Req 6 — Systems & Comparison | `TC-17` – `TC-18` | Search by ID & Manufacturer, detail timeline, side-by-side compare, same-system compare, missing system `404` | **2 / 2 PASS** |
 | Security & Defensive Input | `TC-19` – `TC-20` | 15 malformed `NaN`/SQLi/negative/float IDs → HTTP `400` (never `500`), XSS HTML-escaping & SQLi search safety | **2 / 2 PASS** |
+| UX Sync, Drill-Down, Scroll & A11y | `TC-21` – `TC-25` | Canonical `HX-Push-Url`, `/sites/:id` drill-down, HTMX infinite scroll (`revealed`), unlimited compare (all 1,516 systems) + same-system alert, `<label for>` A11y & zero inline `<script>` | **5 / 5 PASS** |
 
-**Total:** **24 / 24 PASS** (`0` fail, `0` server log errors/warnings).
+**Total:** **30 / 30 PASS** (`0` fail, `0` server log errors/warnings).
