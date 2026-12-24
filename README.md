@@ -2,6 +2,8 @@
 
 Take-home practical final exam for **CT5805701 — Software Engineering in Construction Information Systems** (NTUST, Prof. Yo-Ming Hsieh).
 
+**Student:** Tran Ngoc Tran (`M11505804`)
+
 ## Quick Start (2 Commands)
 
 ```bash
@@ -14,10 +16,10 @@ Then open `http://localhost:3000` (override host port via `WEB_PORT` if needed).
 
 ---
 
-## Project Structure
+## Task 1 — GitHub Repository & Project Structure
 
 ```text
-FinalExam_Top500/
+CT5805701-FinalExam-Top500/
 ├── README.md          # ER Model (Mermaid), SQL DDL + Commented ETL, Feature & Test Docs
 ├── compose.yaml       # Zero-config MySQL 8 + Web App orchestration
 ├── Dockerfile         # Builds app/ into /app as non-root USER node (NODE_ENV=production)
@@ -41,7 +43,7 @@ FinalExam_Top500/
 
 ## Task 2 — Physical Database Design & 3NF ER Model (Mermaid)
 
-The raw dataset `data/data.tsv` contains **9,000 rows × 17 columns** covering **18 semi-annual Top 500 lists** (`List 60` = 2018-06 through `List 43` = 2026-11; 500 ranked supercomputers per list). It is heavily denormalized and contains 4 real-world data quality issues discovered during profiling:
+The raw dataset `data/data.tsv` contains **9,000 rows × 17 columns** covering **18 semi-annual Top 500 lists** (`List 60` = 2018-06 through `List 43` = 2026-11; 500 ranked supercomputers per list). It is heavily denormalized and contains 5 real-world data quality findings discovered during profiling:
 
 1. **Inconsistent `Segment` encoding (Lists 57–60, 2018–2019):** Numeric codes were used instead of labels (`1` → `Academic`, `3` → `Government`, `4` → `Industry`, `5` → `Others`, `6` → `Research`, `7` → `Vendor`).
 2. **Duplicate `Country` names:** `Korea, South` / `South Korea` and `Czech Republic` / `Czechia` (51 raw → **49 canonical countries**). Once normalized, `SiteID → Country` becomes a 100% strict functional dependency (0 violations).
@@ -573,7 +575,7 @@ SELECT GROUP_CONCAT(SegmentName ORDER BY SegmentName) AS CanonicalSegments FROM 
 
 ### Production `.env` Override
 
-Default database credentials are provided only so reviewers can boot the stack in 2 commands. For any shared or production deployment, create a local `.env` file (ignored by `.gitignore`) overriding:
+Default database credentials are provided so the stack boots cleanly in 2 commands without manual `.env` setup. For any shared or production deployment, create a local `.env` file (ignored by `.gitignore`) overriding:
 
 ```env
 MYSQL_ROOT_PASSWORD=<strong-root-password>
@@ -595,28 +597,16 @@ docker compose down -v
 
 ### Testing & Verification
 
-To verify all requirements, edge cases, and security checks with the Docker Compose stack running on `http://localhost:3000`:
+With the Docker Compose stack running on `http://localhost:3000`, run the automated test suite (built-in `node:test`, zero external dependencies):
 
 ```bash
 cd app
 npm test
 ```
 
-Runs **36 automated test cases** using Node’s built-in `node:test` runner (`app/test/unit.test.js` + `app/test/smoke.test.js`) with **zero external npm dependencies** so tests run immediately after `git clone && docker compose up`:
+Latest run: **36 / 36 PASS** (`0` failures, `0` server log errors):
 
-| Category | Test IDs | Coverage | Latest Result |
-| :--- | :--- | :--- | :---: |
-| Unit Tests (Zero-Dep Helpers) | `UT-01` – `UT-07` | `parsePositiveInt`, `parseNonNegativeInt`, `normalizeSearchQuery` (HPP arrays & length cap), `escapeLike` (`\`, `%`, `_`) & `formatListLabel` | **7 / 7 PASS** |
-| Infrastructure, CSP & Offline Assets | `TC-01` – `TC-03` | `GET /health` DB ping, security headers (`CSP`, `Vary`, `nosniff`, `DENY`, hidden `X-Powered-By`), local `/vendor/` + `/client.js` CSS/JS/WOFF2 & hero SVG | **3 / 3 PASS** |
-| HTMX 4.0.1 Shell, History & 404 | `TC-04` – `TC-06` | `:inherited` attributes, deep-link escaped `hx-get`, `HX-History-Restore-Request`, friendly `404` on unknown routes & methods | **3 / 3 PASS** |
-| Req 1 — Regions & `Rpeak` | `TC-07` – `TC-09` | Exact TSV ground-truth sum (`7,065,209,256.0` incl. Taiwan), strict `rpeak_desc` order, nonexistent ID empty state | **3 / 3 PASS** |
-| Req 2 — Continents Descending | `TC-10` | Exact total `500` systems & strict DESC ordering on both List #43 (2026-11) and List #60 (2018-06) | **1 / 1 PASS** |
-| Req 3 — Sites by Country | `TC-11` – `TC-12` | Unified `South Korea` (21) & `Czechia` (2), keyword filter, empty state, escaped `%` & `_` wildcard safety | **2 / 2 PASS** |
-| Req 4 — Segments & Total Cores | `TC-13` – `TC-14` | Exact US List #60 `Research` cores (`11,425,276`, legacy code `'6'`), zero numeric segment leaks, `cores_desc` & `name_asc` sort | **2 / 2 PASS** |
-| Req 5 — Rank Range Boundaries | `TC-15` – `TC-16` | Exact counts for `1..1`, `500..500`, `1..500`, `401..500`; invalid boundaries (`0`, `501`, `min>max`, `1.5`, `abc`) | **2 / 2 PASS** |
-| Req 6 — Systems & Comparison | `TC-17` – `TC-18` | Search by ID & Manufacturer, detail timeline, side-by-side compare, same-system compare, missing system `404` | **2 / 2 PASS** |
-| Security & Defensive Input | `TC-19` – `TC-20` | 15 malformed `NaN`/SQLi/negative/float IDs → HTTP `400` (never `500`), XSS HTML-escaping & SQLi search safety | **2 / 2 PASS** |
-| UX Sync, Drill-Down, Scroll & A11y | `TC-21` – `TC-25` | Canonical `HX-Push-Url`, `/sites/:id` drill-down, HTMX infinite scroll (`revealed`), unlimited compare + same-system alert, `<label for>` A11y & zero inline `<script>` | **5 / 5 PASS** |
-| Edge-Case & Regression Tests | `TC-26` – `TC-29` | `HX GET /` 200 & `302` redirects on direct partial hits, HPP (`?q=a&q=b`) & 5,000-char safety, escaped LIKE + compact `/systems` (`<70KB`), branded 404 & anomaly footnote | **4 / 4 PASS** |
-
-**Total:** **36 / 36 PASS** (`0` fail, `0` server log errors/warnings).
+- **Unit helpers (`UT-01` – `UT-07`):** strict integer parsers, list label formatting, search query normalization, and SQL `LIKE` wildcard escaping.
+- **Infrastructure & HTMX 4.0.1 (`TC-01` – `TC-06`):** live DB health check, security headers (`CSP`, `Vary`, `nosniff`, `DENY`), local `/vendor/` offline assets, `:inherited` shell, history restore, and `404` handling.
+- **Functional Requirements 1–6 (`TC-07` – `TC-18`):** exact ground-truth totals against `data.tsv`, unified country/segment names, rank boundaries (`1..1`, `500..500`, `1..500`, `401..500`), system history, and side-by-side comparison.
+- **Input safety & UX regressions (`TC-19` – `TC-29`):** malformed/XSS/SQLi inputs, canonical `HX-Push-Url`, `/sites/:id` drill-down, infinite scroll (`revealed`), duplicate query params (`?q=a&q=b`), `<label for>` accessibility, branded `404`, and `SystemID 179801` anomaly footnote.

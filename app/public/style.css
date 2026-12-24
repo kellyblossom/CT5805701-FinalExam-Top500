@@ -1,5 +1,5 @@
 /* ============================================================================
-   TOP500 Explorer — Professional Executive Analytics Theme
+   TOP500 Explorer — Analytics Theme
    Typography: Poppins (bold headers) + JetBrains Mono (tabular figures)
    Palette: Deep Spruce (#0C2D2A) × Signature Mint (#8FD9C4) × Crisp Slate
    ============================================================================ */
@@ -51,7 +51,7 @@ h1, h2, h3, h4, h5, h6,
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------------- Sticky Executive Top Navbar ---------------- */
+/* ---------------- Sticky Top Navbar ---------------- */
 .exec-navbar {
   background: var(--spruce-900);
   border-bottom: 2px solid var(--mint);
@@ -177,7 +177,7 @@ h1, h2, h3, h4, h5, h6,
   padding: 24px 0 44px;
 }
 
-/* ---------------- Executive Hero Banner (Overview only) ---------------- */
+/* ---------------- Hero Banner (Overview only) ---------------- */
 .exec-hero {
   position: relative;
   overflow: hidden;
@@ -440,7 +440,7 @@ h1, h2, h3, h4, h5, h6,
   line-height: 1.48;
 }
 
-/* ---------------- Panels, Filter Bars & Enterprise Tables ---------------- */
+/* ---------------- Panels, Filter Bars & Tables ---------------- */
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
