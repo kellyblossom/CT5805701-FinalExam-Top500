@@ -48,6 +48,8 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     const csp = r.headers.get('content-security-policy') || '';
     assert.match(csp, /script-src 'self'/);
     assert.match(csp, /frame-ancestors 'none'/);
+    const vary = r.headers.get('vary') || '';
+    assert.match(vary, /HX-Request/i);
   });
 
   it('TC-03: All frontend vendor assets, client JS, CSS, and hero SVG serve locally (offline-ready)', async () => {
@@ -173,6 +175,11 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
 
     const pct = await get(`/sites/table?countryId=${usId}&q=%25`, HX);
     assert.equal(pct.status, 200);
+    assert.match(pct.text, /No sites matched your filter/);
+
+    const underscore = await get(`/sites/table?countryId=${usId}&q=_`, HX);
+    assert.equal(underscore.status, 200);
+    assert.match(underscore.text, /No sites matched your filter/);
   });
 
   // ---------------- Requirement 4: Segments & Total Cores ----------------
@@ -400,7 +407,7 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     for (const p of pages) {
       const r = await get(p, HX);
       assert.equal(r.status, 200, `${p} failed`);
-      const ids = [...r.text.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      const ids = [...r.text.matchAll(/(?:^|[\s<])id="([^"]+)"/g)].map((m) => m[1]);
       const idSet = new Set(ids);
       assert.equal(ids.length, idSet.size, `Duplicate HTML id found on ${p}`);
 
@@ -411,5 +418,75 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
         assert.ok(idSet.has(forMatch[1]), `Label for="${forMatch[1]}" has no matching id on ${p}`);
       }
     }
+  });
+
+  // ---------------- Edge-Case & Regression Tests ----------------
+  it('TC-26: HX GET / returns 200 Overview and direct hits on partial routes redirect 302 to parent page', async () => {
+    const hxRoot = await get('/', HX);
+    assert.equal(hxRoot.status, 200);
+    assert.match(hxRoot.text, /Global Supercomputing/);
+
+    const directChecks = [
+      ['/regions/table?listId=43', '/regions?listId=43'],
+      ['/systems/search?q=Frontier&offset=30', '/systems?q=Frontier'],
+      ['/systems/compare?sysA=180490&sysB=180307', '/systems']
+    ];
+    for (const [url, expectedLoc] of directChecks) {
+      const res = await fetch(BASE + url, { redirect: 'manual' });
+      assert.equal(res.status, 302, `${url} should redirect 302, got ${res.status}`);
+      assert.equal(res.headers.get('location'), expectedLoc);
+    }
+  });
+
+  it('TC-27: Parameter pollution (?q=a&q=b) and 5,000-char q never trigger HTTP 500', async () => {
+    const hppUrls = [
+      '/sites?countryId=47&q=a&q=b',
+      '/sites/table?countryId=47&q=a&q=b',
+      '/systems?q=a&q=b',
+      '/systems/search?q=a&q=b',
+      `/systems/search?q=${'A'.repeat(5000)}`
+    ];
+    for (const url of hppUrls) {
+      const r = await get(url, HX);
+      assert.equal(r.status, 200, `${url.slice(0, 50)} should return 200, got ${r.status}`);
+      assert.ok(!r.text.includes('Server Error'));
+    }
+    const longRes = await get(`/systems/search?q=${'A'.repeat(5000)}`, HX);
+    assert.ok((longRes.headers.get('hx-push-url') || '').length <= 160, 'HX-Push-Url must be bounded');
+  });
+
+  it('TC-28: Escaped LIKE wildcards (_, %) on /systems/search match literally & /systems payload stays compact', async () => {
+    const under = await get('/systems/search?q=_', HX);
+    assert.equal(under.status, 200);
+    assert.ok(!under.text.includes('1,516'), 'Unescaped _ matched all 1,516 systems');
+
+    const pct = await get('/systems/search?q=%25', HX);
+    assert.equal(pct.status, 200);
+    assert.ok(!pct.text.includes('1,516'), 'Unescaped % matched all 1,516 systems');
+
+    const systemsPage = await get('/systems', HX);
+    assert.equal(systemsPage.status, 200);
+    const bytes = Buffer.byteLength(systemsPage.text);
+    assert.ok(bytes < 70000, `/systems HTML too large: ${bytes} bytes`);
+    assert.match(systemsPage.text, /data-pick-slot="a"/);
+    assert.match(systemsPage.text, /data-pick-slot="b"/);
+  });
+
+  it('TC-29: Branded 404 consistency on /systems/:id, clickable site links, and raw TSV anomaly footnote', async () => {
+    const missingSys = await get('/systems/9999999', HX);
+    assert.equal(missingSys.status, 404);
+    assert.match(missingSys.text, /Page Not Found/);
+    assert.match(missingSys.text, /Back to Overview/);
+
+    const overview = await get('/overview', HX);
+    assert.match(overview.text, /href="\/sites\/\d+"/);
+
+    const ranks = await get('/ranks/table?listId=43&minRank=1&maxRank=5', HX);
+    assert.match(ranks.text, /href="\/sites\/\d+"/);
+
+    const anomaly = await get('/systems/179801', HX);
+    assert.equal(anomaly.status, 200);
+    assert.match(anomaly.text, /Sugon TC6000/);
+    assert.match(anomaly.text, /Rmax &gt; Rpeak/);
   });
 });

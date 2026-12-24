@@ -1,9 +1,14 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { parsePositiveInt, parseNonNegativeInt } = require('../utils/validate');
-const { formatListLabel } = require('../config');
+const {
+  parsePositiveInt,
+  parseNonNegativeInt,
+  normalizeSearchQuery,
+  escapeLike
+} = require('../utils/validate');
+const { formatListLabel } = require('../utils/format');
 
-describe('Unit Tests — Input Validation & Helpers', () => {
+describe('Unit Tests — Zero-Dependency Input Validation & Helpers', () => {
   it('UT-01: parsePositiveInt accepts valid positive base-10 integers', () => {
     assert.equal(parsePositiveInt('1'), 1);
     assert.equal(parsePositiveInt('43'), 43);
@@ -12,12 +17,13 @@ describe('Unit Tests — Input Validation & Helpers', () => {
     assert.equal(parsePositiveInt(42), 42);
   });
 
-  it('UT-02: parsePositiveInt rejects zero, negatives, floats, and leading zeros', () => {
+  it('UT-02: parsePositiveInt rejects zero, negatives, floats, leading zeros, and arrays', () => {
     assert.equal(parsePositiveInt('0'), null);
     assert.equal(parsePositiveInt('-1'), null);
     assert.equal(parsePositiveInt('1.5'), null);
     assert.equal(parsePositiveInt('01'), null);
     assert.equal(parsePositiveInt('0043'), null);
+    assert.equal(parsePositiveInt(['43', '44']), null);
   });
 
   it('UT-03: parsePositiveInt rejects empty, nullish, non-numeric, SQLi, and unsafe integers', () => {
@@ -48,7 +54,24 @@ describe('Unit Tests — Input Validation & Helpers', () => {
     assert.equal(parseNonNegativeInt('01'), null);
     assert.equal(parseNonNegativeInt('1.5'), null);
     assert.equal(parseNonNegativeInt('abc'), null);
+    assert.equal(parseNonNegativeInt(['0', '30']), null);
     assert.equal(parseNonNegativeInt(null), null);
     assert.equal(parseNonNegativeInt(''), null);
+  });
+
+  it('UT-06: normalizeSearchQuery handles parameter-pollution arrays, non-strings, and oversized strings', () => {
+    assert.equal(normalizeSearchQuery('  Frontier  '), 'Frontier');
+    assert.equal(normalizeSearchQuery(['First', 'Second']), 'First');
+    assert.equal(normalizeSearchQuery([123, 'Second']), '');
+    assert.equal(normalizeSearchQuery(null), '');
+    assert.equal(normalizeSearchQuery(undefined), '');
+    assert.equal(normalizeSearchQuery('A'.repeat(500)).length, 120);
+  });
+
+  it('UT-07: escapeLike escapes SQL LIKE metacharacters (\\, %, _) for literal matching', () => {
+    assert.equal(escapeLike('100%_real\\path'), '100\\%\\_real\\\\path');
+    assert.equal(escapeLike('Oak Ridge'), 'Oak Ridge');
+    assert.equal(escapeLike('_'), '\\_');
+    assert.equal(escapeLike('%'), '\\%');
   });
 });

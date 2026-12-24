@@ -18,19 +18,23 @@ Then open `http://localhost:3000` (override host port via `WEB_PORT` if needed).
 
 ```text
 FinalExam_Top500/
-├── README.md          # ER Model (Mermaid), SQL DDL + Commented ETL, Feature Docs
+├── README.md          # ER Model (Mermaid), SQL DDL + Commented ETL, Feature & Test Docs
 ├── compose.yaml       # Zero-config MySQL 8 + Web App orchestration
-├── Dockerfile         # Builds app/ into /app inside container
+├── Dockerfile         # Builds app/ into /app as non-root USER node (NODE_ENV=production)
+├── .dockerignore      # Keeps Docker build context minimal
+├── .gitattributes     # Forces LF line endings on *.tsv and *.sql for Windows clones
 ├── .gitignore
 ├── data/
 │   └── data.tsv       # Raw Top 500 Supercomputers dataset (since 2018)
 ├── db/
-│   ├── 01_schema.sql  # 3NF physical schema DDL
+│   ├── 01_schema.sql  # 3NF physical schema DDL + CHECK constraints + v_SystemSummary VIEW
 │   └── 02_etl.sql     # Commented SQL ETL (Extract -> Transform -> Load)
 └── app/               # Three-tier web app (Express 5 + Handlebars + HTMX 4.0.1)
-    ├── routes/
-    ├── views/
-    └── public/
+    ├── routes/        # 6 feature routers (regions, continents, sites, segments, ranks, systems)
+    ├── utils/         # Zero-dependency format & defensive validation/LIKE-escaping helpers
+    ├── views/         # Handlebars pages & HTMX partials (incl. site_detail.hbs)
+    ├── public/        # style.css, external CSP-safe client.js, hero SVG
+    └── test/          # 36 automated unit & E2E tests (node:test)
 ```
 
 ---
@@ -47,6 +51,7 @@ The raw dataset `data/data.tsv` contains **9,000 rows × 17 columns** covering *
    - `Systems` is a **pure identity table (`SystemID PK`)** with **zero derived/redundant columns** (eliminating any update anomaly against `Rankings`).
    - `Rankings` (PK: `(ListID, SystemID)`) stores exact per-list snapshot facts and foreign keys so **zero historical accuracy is lost**.
    - **SQL View `v_SystemSummary`** dynamically derives `LatestComputer`, `FirstYearAppear`, `BestRank`, `PeakRmax`, `PeakRpeak`, and `PeakCores` from `Rankings`.
+5. **Known upstream raw-data anomaly (`SystemID 179801` — `Sugon TC6000`):** Two rows in Lists 56–57 contain `Rmax = 1,661,000.00 > Rpeak = 181,300.00` (916.2%) in the official source `data/data.tsv`. To preserve source fidelity without fabricating metrics, values are loaded verbatim and flagged with an explicit footnote (`*`) on the System Detail and Comparison views.
 
 ### Normalization Compliance (1NF, 2NF, 3NF — No Direct M:N)
 
@@ -550,10 +555,10 @@ SELECT GROUP_CONCAT(SegmentName ORDER BY SegmentName) AS CanonicalSegments FROM 
 
 1. Ordered sum of **Rpeak** by **Regions** and **Lists**.
 2. Select a **List** → count of supercomputers per **Continent** (descending).
-3. Select a **Country** → list of **Sites** in that country.
+3. Select a **Country** → list of **Sites** in that country, with clickable site drill-down (`/sites/:id`) listing every supercomputer hosted at that site (linked from Overview, Req 3, Req 5, and System Detail).
 4. Select a **Country** and **List** → ordered list of **Segments** and total **Cores** per segment.
 5. Select a **List** and search supercomputers with **Rank** in a range (`min` – `max`).
-6. **Creative Feature — System Explorer, Multi-List History & Side-by-Side Comparison (`/systems`):** Active search across all 1,516 unique supercomputers, full historical progression (Rank delta, Rmax/Rpeak/Cores upgrades, Efficiency `Rmax/Rpeak %`, Site/Segment/Vendor changes across 2018–2026), and side-by-side comparison of any two machines.
+6. **Creative Feature — System Explorer, Multi-List History & Side-by-Side Comparison (`/systems`):** Active search across all 1,516 unique supercomputers with **HTMX infinite scroll** (`hx-trigger="revealed"`), full historical progression (Rank delta, Rmax/Rpeak/Cores upgrades, Efficiency `Rmax/Rpeak %`, Site/Segment/Vendor changes across 2018–2026), and side-by-side comparison of **any two of the 1,516 machines** (compact top-150 `<datalist>` autocomplete, manual ID entry, or one-click `+A`/`+B` buttons on every row).
 
 ---
 
@@ -590,27 +595,28 @@ docker compose down -v
 
 ### Testing & Verification
 
-Although Tasks 1–5 do not allocate a separate grading line for automated tests, the course workflow (Lecture 1 Step 5 *Testing & Verification* and Lecture 15 Slide 42 *data → ETL → web app → testing*) emphasizes thorough testing. With the Docker Compose stack running on `http://localhost:3000`:
+To verify all requirements, edge cases, and security checks with the Docker Compose stack running on `http://localhost:3000`:
 
 ```bash
 cd app
 npm test
 ```
 
-Runs **30 automated test cases** using Node’s built-in `node:test` runner (`app/test/unit.test.js` + `app/test/smoke.test.js`):
+Runs **36 automated test cases** using Node’s built-in `node:test` runner (`app/test/unit.test.js` + `app/test/smoke.test.js`) with **zero external npm dependencies** so tests run immediately after `git clone && docker compose up`:
 
 | Category | Test IDs | Coverage | Latest Result |
 | :--- | :--- | :--- | :---: |
-| Unit Tests (Helpers & Validation) | `UT-01` – `UT-05` | `parsePositiveInt`, `parseNonNegativeInt` (valid, 0, negative, float, leading zero, SQLi, unsafe int) & `formatListLabel` | **5 / 5 PASS** |
-| Infrastructure, CSP & Offline Assets | `TC-01` – `TC-03` | `GET /health` DB ping, security headers (`CSP`, `nosniff`, `DENY`, hidden `X-Powered-By`), local `/vendor/` + `/client.js` CSS/JS/WOFF2 & hero SVG | **3 / 3 PASS** |
+| Unit Tests (Zero-Dep Helpers) | `UT-01` – `UT-07` | `parsePositiveInt`, `parseNonNegativeInt`, `normalizeSearchQuery` (HPP arrays & length cap), `escapeLike` (`\`, `%`, `_`) & `formatListLabel` | **7 / 7 PASS** |
+| Infrastructure, CSP & Offline Assets | `TC-01` – `TC-03` | `GET /health` DB ping, security headers (`CSP`, `Vary`, `nosniff`, `DENY`, hidden `X-Powered-By`), local `/vendor/` + `/client.js` CSS/JS/WOFF2 & hero SVG | **3 / 3 PASS** |
 | HTMX 4.0.1 Shell, History & 404 | `TC-04` – `TC-06` | `:inherited` attributes, deep-link escaped `hx-get`, `HX-History-Restore-Request`, friendly `404` on unknown routes & methods | **3 / 3 PASS** |
 | Req 1 — Regions & `Rpeak` | `TC-07` – `TC-09` | Exact TSV ground-truth sum (`7,065,209,256.0` incl. Taiwan), strict `rpeak_desc` order, nonexistent ID empty state | **3 / 3 PASS** |
 | Req 2 — Continents Descending | `TC-10` | Exact total `500` systems & strict DESC ordering on both List #43 (2026-11) and List #60 (2018-06) | **1 / 1 PASS** |
-| Req 3 — Sites by Country | `TC-11` – `TC-12` | Unified `South Korea` (21) & `Czechia` (2), keyword filter, empty state, `%` wildcard safety | **2 / 2 PASS** |
+| Req 3 — Sites by Country | `TC-11` – `TC-12` | Unified `South Korea` (21) & `Czechia` (2), keyword filter, empty state, escaped `%` & `_` wildcard safety | **2 / 2 PASS** |
 | Req 4 — Segments & Total Cores | `TC-13` – `TC-14` | Exact US List #60 `Research` cores (`11,425,276`, legacy code `'6'`), zero numeric segment leaks, `cores_desc` & `name_asc` sort | **2 / 2 PASS** |
 | Req 5 — Rank Range Boundaries | `TC-15` – `TC-16` | Exact counts for `1..1`, `500..500`, `1..500`, `401..500`; invalid boundaries (`0`, `501`, `min>max`, `1.5`, `abc`) | **2 / 2 PASS** |
 | Req 6 — Systems & Comparison | `TC-17` – `TC-18` | Search by ID & Manufacturer, detail timeline, side-by-side compare, same-system compare, missing system `404` | **2 / 2 PASS** |
 | Security & Defensive Input | `TC-19` – `TC-20` | 15 malformed `NaN`/SQLi/negative/float IDs → HTTP `400` (never `500`), XSS HTML-escaping & SQLi search safety | **2 / 2 PASS** |
-| UX Sync, Drill-Down, Scroll & A11y | `TC-21` – `TC-25` | Canonical `HX-Push-Url`, `/sites/:id` drill-down, HTMX infinite scroll (`revealed`), unlimited compare (all 1,516 systems) + same-system alert, `<label for>` A11y & zero inline `<script>` | **5 / 5 PASS** |
+| UX Sync, Drill-Down, Scroll & A11y | `TC-21` – `TC-25` | Canonical `HX-Push-Url`, `/sites/:id` drill-down, HTMX infinite scroll (`revealed`), unlimited compare + same-system alert, `<label for>` A11y & zero inline `<script>` | **5 / 5 PASS** |
+| Edge-Case & Regression Tests | `TC-26` – `TC-29` | `HX GET /` 200 & `302` redirects on direct partial hits, HPP (`?q=a&q=b`) & 5,000-char safety, escaped LIKE + compact `/systems` (`<70KB`), branded 404 & anomaly footnote | **4 / 4 PASS** |
 
-**Total:** **30 / 30 PASS** (`0` fail, `0` server log errors/warnings).
+**Total:** **36 / 36 PASS** (`0` fail, `0` server log errors/warnings).
