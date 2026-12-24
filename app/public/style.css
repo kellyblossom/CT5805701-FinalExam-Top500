@@ -113,9 +113,9 @@ h1, h2, h3, h4, h5, h6,
 .exec-nav-link {
   color: #cbdcd8;
   text-decoration: none;
-  font-size: 0.80rem;
+  font-size: 0.79rem;
   font-weight: 600;
-  padding: 6px 9px;
+  padding: 6px 8px;
   border-radius: 8px;
   white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -588,6 +588,29 @@ h1, h2, h3, h4, h5, h6,
 .htmx-indicator { display: none; }
 .htmx-request .htmx-indicator,
 .htmx-request.htmx-indicator { display: inline-flex; align-items: center; }
+
+.compare-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.compare-table thead th {
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.compare-table tbody td {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 992px) {
+  .exec-nav { flex-wrap: nowrap; }
+  .exec-search { max-width: 170px; }
+}
 
 @media (max-width: 991.98px) {
   .exec-hero { padding: 28px 24px; }

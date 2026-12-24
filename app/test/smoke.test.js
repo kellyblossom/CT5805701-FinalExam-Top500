@@ -492,4 +492,53 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     assert.match(anomaly.text, /Rmax &gt; Rpeak/);
     assert.match(anomaly.text, /In the official source TSV/);
   });
+
+  it('TC-30: Nonexistent positive-int IDs show explicit Not Found labels and deep-link compare works', async () => {
+    const regions = await get('/regions?listId=99999&regionId=99999', HX);
+    assert.equal(regions.status, 200);
+    assert.match(regions.text, /Unknown List #99999 \(Not Found\)/);
+    assert.match(regions.text, /Unknown Region #99999 \(Not Found\)/);
+
+    const continents = await get('/continents?listId=99999', HX);
+    assert.equal(continents.status, 200);
+    assert.match(continents.text, /Unknown List #99999 \(Not Found\)/);
+    assert.match(continents.text, /List #99999 \(Not Found\)/);
+
+    const sites = await get('/sites?countryId=99999', HX);
+    assert.equal(sites.status, 200);
+    assert.match(sites.text, /Unknown Country #99999 \(Not Found\)/);
+    assert.match(sites.text, /Country #99999 \(Not Found\)/);
+
+    const segments = await get('/segments?countryId=99999&listId=99999', HX);
+    assert.equal(segments.status, 200);
+    assert.match(segments.text, /Unknown Country #99999 \(Not Found\)/);
+    assert.match(segments.text, /Unknown List #99999 \(Not Found\)/);
+    assert.match(segments.text, /Country #99999 \(Not Found\) — List #99999 \(Not Found\)/);
+
+    const ranks = await get('/ranks?listId=99999&minRank=1&maxRank=10', HX);
+    assert.equal(ranks.status, 200);
+    assert.match(ranks.text, /Unknown List #99999 \(Not Found\)/);
+    assert.match(ranks.text, /List #99999 \(Not Found\) — Ranks #1 to #10/);
+
+    const deepCmp = await get('/systems?sysA=180490&sysB=179801', HX);
+    assert.equal(deepCmp.status, 200);
+    assert.match(deepCmp.text, /id="compare-sys-a"[^>]*value="180490"/);
+    assert.match(deepCmp.text, /id="compare-sys-b"[^>]*value="179801"/);
+    assert.match(deepCmp.text, /sysA=180490&amp;sysB=179801/);
+  });
+
+  it('TC-31: Concurrency stress test (40 parallel requests) returns 100% HTTP 200', async () => {
+    const urls = [
+      '/health', '/overview', '/regions', '/regions/table?listId=43',
+      '/continents/table?listId=60', '/sites/48553', '/segments/table?countryId=47&listId=43',
+      '/ranks/table?listId=43&minRank=1&maxRank=25', '/systems', '/systems/compare?sysA=180490&sysB=180307'
+    ];
+    const responses = await Promise.all(
+      Array.from({ length: 40 }, (_, i) => get(urls[i % urls.length], HX))
+    );
+    for (const r of responses) {
+      assert.equal(r.status, 200, `Unexpected status ${r.status} under concurrency`);
+      assert.ok(!r.text.includes('Server Error'), 'Server Error surfaced under concurrency');
+    }
+  });
 });

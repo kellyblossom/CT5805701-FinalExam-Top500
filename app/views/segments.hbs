@@ -8,10 +8,14 @@
 <form class="filter-bar row g-3 align-items-end"
       hx-get="/segments/table"
       hx-target="#segments-results"
-      hx-trigger="change, submit">
+      hx-trigger="change, submit"
+      hx-sync="this:replace">
   <div class="col-md-4">
     <label for="segments-country" class="form-label small fw-semibold text-muted mb-1">Country</label>
     <select id="segments-country" name="countryId" class="form-select form-select-sm">
+      {{#if unknownCountry}}
+      <option value="{{selectedCountry}}" selected>Unknown Country #{{selectedCountry}} (Not Found)</option>
+      {{/if}}
       {{#each countries}}
       <option value="{{this.CountryID}}" {{#if (eq ../selectedCountry this.CountryID)}}selected{{/if}}>{{this.CountryName}}</option>
       {{/each}}
@@ -20,6 +24,9 @@
   <div class="col-md-4">
     <label for="segments-list" class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
     <select id="segments-list" name="listId" class="form-select form-select-sm">
+      {{#if unknownList}}
+      <option value="{{selectedList}}" selected>Unknown List #{{selectedList}} (Not Found)</option>
+      {{/if}}
       {{#each lists}}
       <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
       {{/each}}

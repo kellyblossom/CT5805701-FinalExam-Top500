@@ -8,10 +8,14 @@
 <form class="filter-bar row g-3 align-items-end"
       hx-get="/sites/table"
       hx-target="#sites-results"
-      hx-trigger="change, submit, keyup delay:300ms from:input">
+      hx-trigger="change, submit, keyup delay:300ms from:input"
+      hx-sync="this:replace">
   <div class="col-md-5">
     <label for="sites-country" class="form-label small fw-semibold text-muted mb-1">Select Country</label>
     <select id="sites-country" name="countryId" class="form-select form-select-sm">
+      {{#if unknownCountry}}
+      <option value="{{selectedCountry}}" selected>Unknown Country #{{selectedCountry}} (Not Found)</option>
+      {{/if}}
       {{#each countries}}
       <option value="{{this.CountryID}}" {{#if (eq ../selectedCountry this.CountryID)}}selected{{/if}}>{{this.CountryName}}</option>
       {{/each}}

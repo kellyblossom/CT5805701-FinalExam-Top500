@@ -8,11 +8,15 @@
 <form class="filter-bar row g-3 align-items-end"
       hx-get="/regions/table"
       hx-target="#regions-results"
-      hx-trigger="change, submit">
+      hx-trigger="change, submit"
+      hx-sync="this:replace">
   <div class="col-md-4">
     <label for="regions-list" class="form-label small fw-semibold text-muted mb-1">Publication List</label>
     <select id="regions-list" name="listId" class="form-select form-select-sm">
       <option value="all" {{#if (eq selectedList "all")}}selected{{/if}}>All Lists (18 semi-annual lists)</option>
+      {{#if unknownList}}
+      <option value="{{selectedList}}" selected>Unknown List #{{selectedList}} (Not Found)</option>
+      {{/if}}
       {{#each lists}}
       <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
       {{/each}}
@@ -22,6 +26,9 @@
     <label for="regions-region" class="form-label small fw-semibold text-muted mb-1">UN SDG Region</label>
     <select id="regions-region" name="regionId" class="form-select form-select-sm">
       <option value="all" {{#if (eq selectedRegion "all")}}selected{{/if}}>All Regions (7 canonical)</option>
+      {{#if unknownRegion}}
+      <option value="{{selectedRegion}}" selected>Unknown Region #{{selectedRegion}} (Not Found)</option>
+      {{/if}}
       {{#each regions}}
       <option value="{{this.RegionID}}" {{#if (eq ../selectedRegion this.RegionID)}}selected{{/if}}>{{this.RegionName}}</option>
       {{/each}}

@@ -2,7 +2,7 @@
   <div class="panel-header">
     <span>
       <i class="bi bi-building text-teal me-2"></i>
-      {{#if countryMeta}}{{countryMeta.CountryName}} ({{countryMeta.ContinentName}} • {{countryMeta.RegionName}}){{else}}Sites{{/if}}
+      {{#if countryMeta}}{{countryMeta.CountryName}} ({{countryMeta.ContinentName}} • {{countryMeta.RegionName}}){{else}}Country #{{selectedCountry}} (Not Found){{/if}}
     </span>
     <span class="small text-muted">Sites Found: <strong class="text-teal">{{fmtNum rows.length}}</strong></span>
   </div>

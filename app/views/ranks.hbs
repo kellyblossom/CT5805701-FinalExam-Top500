@@ -8,10 +8,14 @@
 <form class="filter-bar row g-3 align-items-end"
       hx-get="/ranks/table"
       hx-target="#ranks-results"
-      hx-trigger="submit, change from:select">
+      hx-trigger="submit, change from:select"
+      hx-sync="this:replace">
   <div class="col-md-4">
     <label for="ranks-list" class="form-label small fw-semibold text-muted mb-1">Top 500 List</label>
     <select id="ranks-list" name="listId" class="form-select form-select-sm">
+      {{#if unknownList}}
+      <option value="{{selectedList}}" selected>Unknown List #{{selectedList}} (Not Found)</option>
+      {{/if}}
       {{#each lists}}
       <option value="{{this.ListID}}" {{#if (eq ../selectedList this.ListID)}}selected{{/if}}>{{this.label}}</option>
       {{/each}}

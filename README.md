@@ -36,7 +36,7 @@ CT5805701-FinalExam-Top500/
     ├── utils/         # Zero-dependency format & defensive validation/LIKE-escaping helpers
     ├── views/         # Handlebars pages & HTMX partials (incl. site_detail.hbs)
     ├── public/        # style.css, external CSP-safe client.js, hero SVG
-    └── test/          # 36 automated unit & E2E tests (node:test)
+    └── test/          # 38 automated unit & E2E tests (node:test)
 ```
 
 ---
@@ -604,9 +604,9 @@ cd app
 npm test
 ```
 
-Latest run: **36 / 36 PASS** (`0` failures, `0` server log errors):
+Latest run: **38 / 38 PASS** (`0` failures, `0` server log errors):
 
 - **Unit helpers (`UT-01` – `UT-07`):** strict integer parsers, list label formatting, search query normalization, and SQL `LIKE` wildcard escaping.
 - **Infrastructure & HTMX 4.0.1 (`TC-01` – `TC-06`):** live DB health check, security headers (`CSP`, `Vary`, `nosniff`, `DENY`), local `/vendor/` offline assets, `:inherited` shell, history restore, and `404` handling.
 - **Functional Requirements 1–6 (`TC-07` – `TC-18`):** exact ground-truth totals against `data.tsv`, unified country/segment names, rank boundaries (`1..1`, `500..500`, `1..500`, `401..500`), system history, and side-by-side comparison.
-- **Input safety & UX regressions (`TC-19` – `TC-29`):** malformed/XSS/SQLi inputs, canonical `HX-Push-Url`, `/sites/:id` drill-down, infinite scroll (`revealed`), duplicate query params (`?q=a&q=b`), `<label for>` accessibility, branded `404`, and `SystemID 179801` anomaly footnote.
+- **Input safety, UX regressions & concurrency (`TC-19` – `TC-31`):** malformed/XSS/SQLi inputs, canonical `HX-Push-Url`, `/sites/:id` drill-down, infinite scroll (`revealed`), duplicate query params (`?q=a&q=b`), `<label for>` accessibility, branded `404`, `SystemID 179801` anomaly footnote, nonexistent-ID labels, deep-link compare, and 40-request concurrency burst.

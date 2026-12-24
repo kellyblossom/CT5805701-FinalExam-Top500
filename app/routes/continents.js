@@ -30,7 +30,7 @@ async function queryContinents(pool, listId) {
       sharePct: totalCount ? ((Number(row.SystemCount) / totalCount) * 100).toFixed(1) : '0.0'
     })),
     totalCount,
-    selectedListLabel: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : `List #${listId}`
+    selectedListLabel: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : `List #${listId} (Not Found)`
   };
 }
 
@@ -55,10 +55,12 @@ router.get('/', async (req, res, next) => {
       }
     }
     const data = await queryContinents(pool, selectedList);
+    const unknownList = !lists.some((l) => l.ListID === selectedList);
 
     res.render('continents', {
       lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
       selectedList,
+      unknownList,
       ...data
     });
   } catch (err) {

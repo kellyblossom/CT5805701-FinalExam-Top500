@@ -6,6 +6,12 @@
       const active = path === route || (route !== '/overview' && path.startsWith(route + '/'));
       el.classList.toggle('active', active);
     });
+    const navSearch = document.querySelector('.exec-search input[name="q"]');
+    if (navSearch) {
+      navSearch.value = path === '/systems'
+        ? (new URLSearchParams(window.location.search).get('q') || '')
+        : '';
+    }
   }
 
   // Keep Req 5 Min/Max rank inputs synchronized when clicking Quick Preset buttons

@@ -46,7 +46,7 @@ async function queryRanks(pool, { listId, minRank, maxRank }) {
     rows,
     minRank,
     maxRank,
-    selectedListLabel: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : ''
+    selectedListLabel: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : `List #${listId} (Not Found)`
   };
 }
 
@@ -72,6 +72,7 @@ router.get('/', async (req, res, next) => {
       }
     }
     const parsed = parseRange(req.query.minRank, req.query.maxRank);
+    const unknownList = !lists.some((l) => l.ListID === selectedList);
 
     if (parsed.error) {
       const safeMin = Array.isArray(req.query.minRank) ? req.query.minRank[0] : req.query.minRank;
@@ -79,6 +80,7 @@ router.get('/', async (req, res, next) => {
       return res.render('ranks', {
         lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
         selectedList,
+        unknownList,
         minRank: safeMin || 1,
         maxRank: safeMax || 25,
         error: parsed.error,
@@ -90,6 +92,7 @@ router.get('/', async (req, res, next) => {
     res.render('ranks', {
       lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
       selectedList,
+      unknownList,
       ...data
     });
   } catch (err) {

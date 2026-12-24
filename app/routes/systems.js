@@ -98,8 +98,10 @@ router.get('/', async (req, res, next) => {
       LIMIT 150
     `);
 
-    const defaultA = compareOptions[0] ? compareOptions[0].SystemID : '';
-    const defaultB = compareOptions[1] ? compareOptions[1].SystemID : defaultA;
+    const queryA = parsePositiveInt(req.query.sysA);
+    const queryB = parsePositiveInt(req.query.sysB);
+    const defaultA = queryA || (compareOptions[0] ? compareOptions[0].SystemID : '');
+    const defaultB = queryB || (compareOptions[1] ? compareOptions[1].SystemID : defaultA);
 
     res.render('systems', {
       keyword,

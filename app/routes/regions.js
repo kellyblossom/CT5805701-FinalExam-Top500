@@ -79,12 +79,16 @@ router.get('/', async (req, res, next) => {
     const [lists] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists ORDER BY ListYear DESC, ListMonth DESC');
     const [regions] = await pool.query('SELECT RegionID, RegionName FROM Regions ORDER BY RegionName ASC');
     const data = await queryRegionsData(pool, parsed);
+    const unknownList = parsed.listId !== 'all' && !lists.some((l) => l.ListID === parsed.listId);
+    const unknownRegion = parsed.regionId !== 'all' && !regions.some((r) => r.RegionID === parsed.regionId);
 
     res.render('regions', {
       lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
       regions,
       selectedList: String(parsed.listId),
       selectedRegion: String(parsed.regionId),
+      unknownList,
+      unknownRegion,
       sort: parsed.sort,
       ...data
     });

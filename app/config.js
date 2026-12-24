@@ -12,7 +12,10 @@ const pool = mysql.createPool({
   queueLimit: 0,
   charset: 'utf8mb4',
   decimalNumbers: true,
-  allowPublicKeyRetrieval: true
+  allowPublicKeyRetrieval: true,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 10000,
+  connectTimeout: 10000
 });
 
 module.exports = {

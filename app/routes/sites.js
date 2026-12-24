@@ -35,7 +35,7 @@ async function querySites(pool, countryId, keyword) {
     WHERE c.CountryID = ?
   `, [countryId]);
 
-  return { rows, countryMeta, keyword: trimmed };
+  return { rows, countryMeta, selectedCountry: countryId, keyword: trimmed };
 }
 
 router.get('/', async (req, res, next) => {
@@ -62,9 +62,11 @@ router.get('/', async (req, res, next) => {
     const keyword = normalizeSearchQuery(req.query.q);
 
     const data = await querySites(pool, selectedCountry, keyword);
+    const unknownCountry = !countries.some((c) => c.CountryID === selectedCountry);
     res.render('sites', {
       countries,
       selectedCountry,
+      unknownCountry,
       ...data
     });
   } catch (err) {

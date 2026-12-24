@@ -35,8 +35,8 @@ async function querySegments(pool, { countryId, listId, sort }) {
       sharePct: grandTotalCores ? ((Number(row.TotalCores) / grandTotalCores) * 100).toFixed(1) : '0.0'
     })),
     grandTotalCores,
-    countryName: countryMeta ? countryMeta.CountryName : '',
-    listLabelText: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : ''
+    countryName: countryMeta ? countryMeta.CountryName : `Country #${countryId} (Not Found)`,
+    listLabelText: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : `List #${listId} (Not Found)`
   };
 }
 
@@ -78,12 +78,16 @@ router.get('/', async (req, res, next) => {
     const sort = req.query.sort === 'name_asc' ? 'name_asc' : 'cores_desc';
 
     const data = await querySegments(pool, { countryId: selectedCountry, listId: selectedList, sort });
+    const unknownCountry = !countries.some((c) => c.CountryID === selectedCountry);
+    const unknownList = !lists.some((l) => l.ListID === selectedList);
 
     res.render('segments', {
       countries,
       lists: lists.map((l) => ({ ...l, label: formatListLabel(l.ListID, l.ListYear, l.ListMonth) })),
       selectedCountry,
       selectedList,
+      unknownCountry,
+      unknownList,
       sort,
       ...data
     });
