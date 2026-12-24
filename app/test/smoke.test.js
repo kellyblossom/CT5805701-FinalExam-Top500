@@ -23,7 +23,7 @@ function findOptionValueByLabel(html, label) {
 }
 
 function countTableRows(html) {
-  const tbody = html.match(/<tbody>([\s\S]*?)<\/tbody>/i);
+  const tbody = html.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
   if (!tbody) return 0;
   return (tbody[1].match(/<tr[\s>]/gi) || []).length;
 }
