@@ -127,17 +127,21 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
   });
 
   // ---------------- Requirement 2: Continents Descending ----------------
-  it('TC-10: Req 2 — List 43 & List 60 each sum to 500 systems ordered strictly descending by count', async () => {
-    for (const listId of [43, 60]) {
+  it('TC-10: Req 2 — Lists 43, 56 (0 Africa), and 60 each show all 6 continents summing to 500 DESC', async () => {
+    for (const listId of [43, 56, 60]) {
       const r = await get(`/continents/table?listId=${listId}`, HX);
       assert.equal(r.status, 200);
       assert.match(r.text, /Total Systems:\s*<strong[^>]*>500<\/strong>/);
       const counts = [...r.text.matchAll(/fw-bold text-teal">([\d,]+)</g)].map((m) => parseNumber(m[1]));
-      assert.ok(counts.length >= 4, `Expected multiple continents for list ${listId}`);
+      assert.equal(counts.length, 6, `Expected all 6 continents for list ${listId}, got ${counts.length}`);
       const total = counts.reduce((a, b) => a + b, 0);
       assert.equal(total, 500, `Continent counts must sum to 500 on list ${listId}`);
       for (let i = 1; i < counts.length; i++) {
         assert.ok(counts[i - 1] >= counts[i], `Continent counts not DESC on list ${listId}`);
+      }
+      if (listId === 56) {
+        assert.equal(counts[5], 0, 'Africa should show 0 on List #56');
+        assert.match(r.text, /Africa/);
       }
     }
   });

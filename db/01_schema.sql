@@ -3,6 +3,7 @@
 -- DBMS: MySQL 8.0 (InnoDB, utf8mb4)
 -- =============================================================================
 
+-- Configure client connection to use full 4-byte UTF-8 encoding
 SET NAMES utf8mb4;
 
 -- Create the application database with full Unicode support (handles non-ASCII site/system names)

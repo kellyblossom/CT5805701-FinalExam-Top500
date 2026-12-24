@@ -5,24 +5,32 @@ const { parsePositiveInt } = require('../utils/validate');
 const router = express.Router();
 
 async function queryContinents(pool, listId) {
+  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [listId]);
+  if (!listMeta) {
+    return {
+      rows: [],
+      totalCount: 0,
+      selectedListLabel: `List #${listId} (Not Found)`
+    };
+  }
+
+  // LEFT JOIN from Continents so lists with 0 systems in a continent (e.g. Africa in Lists #56/#57) still show all 6 continents
   const [rows] = await pool.query(`
     SELECT
       ct.ContinentName,
-      COUNT(*) AS SystemCount,
-      SUM(r.Rpeak) AS TotalRpeak,
-      SUM(r.Rmax) AS TotalRmax,
-      SUM(r.TotalCores) AS TotalCores
-    FROM Rankings r
-    JOIN Sites s       ON s.SiteID      = r.SiteID
-    JOIN Countries c   ON c.CountryID   = s.CountryID
-    JOIN Continents ct ON ct.ContinentID = c.ContinentID
-    WHERE r.ListID = ?
+      COUNT(r.SystemID) AS SystemCount,
+      COALESCE(SUM(r.Rpeak), 0) AS TotalRpeak,
+      COALESCE(SUM(r.Rmax), 0) AS TotalRmax,
+      COALESCE(SUM(r.TotalCores), 0) AS TotalCores
+    FROM Continents ct
+    LEFT JOIN Countries c ON c.ContinentID = ct.ContinentID
+    LEFT JOIN Sites s     ON s.CountryID   = c.CountryID
+    LEFT JOIN Rankings r  ON r.SiteID      = s.SiteID AND r.ListID = ?
     GROUP BY ct.ContinentID, ct.ContinentName
-    ORDER BY SystemCount DESC, TotalRpeak DESC
+    ORDER BY SystemCount DESC, TotalRpeak DESC, ct.ContinentName ASC
   `, [listId]);
 
   const totalCount = rows.reduce((sum, r) => sum + Number(r.SystemCount), 0);
-  const [[listMeta]] = await pool.query('SELECT ListID, ListYear, ListMonth FROM Lists WHERE ListID = ?', [listId]);
 
   return {
     rows: rows.map((row) => ({
@@ -30,7 +38,7 @@ async function queryContinents(pool, listId) {
       sharePct: totalCount ? ((Number(row.SystemCount) / totalCount) * 100).toFixed(1) : '0.0'
     })),
     totalCount,
-    selectedListLabel: listMeta ? formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth) : `List #${listId} (Not Found)`
+    selectedListLabel: formatListLabel(listMeta.ListID, listMeta.ListYear, listMeta.ListMonth)
   };
 }
 

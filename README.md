@@ -66,7 +66,6 @@ The raw dataset `data/data.tsv` contains **9,000 rows × 17 columns** covering *
 
 ```mermaid
 erDiagram
-    direction TB
     Continents ||--o{ Countries : "classifies"
     Regions ||--o{ Countries : "groups UN SDG"
     Countries ||--o{ Sites : "contains"
@@ -148,6 +147,7 @@ The full commented SQL scripts live in [`db/01_schema.sql`](db/01_schema.sql) an
 -- DBMS: MySQL 8.0 (InnoDB, utf8mb4)
 -- =============================================================================
 
+-- Configure client connection to use full 4-byte UTF-8 encoding
 SET NAMES utf8mb4;
 
 -- Create the application database with full Unicode support (handles non-ASCII site/system names)
@@ -347,7 +347,10 @@ JOIN ranked_snapshots rs
 -- Phases: EXTRACT (TSV -> staging) -> TRANSFORM (clean/normalize) -> LOAD (3NF)
 -- =============================================================================
 
+-- Configure client connection to use full 4-byte UTF-8 encoding
 SET NAMES utf8mb4;
+
+-- Target the top500 database created by 01_schema.sql
 USE top500;
 
 -- -----------------------------------------------------------------------------
@@ -524,6 +527,7 @@ ORDER BY s.ListID, s.RankPos;
 -- PHASE 4: CLEANUP — Remove temporary staging table so only 3NF tables remain
 -- -----------------------------------------------------------------------------
 
+-- Drop the temporary staging table so only normalized 3NF tables and views remain
 DROP TABLE staging_top500;
 ```
 
