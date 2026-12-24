@@ -579,7 +579,7 @@ Default database credentials are provided so the stack boots cleanly in 2 comman
 
 ```env
 MYSQL_ROOT_PASSWORD=<strong-root-password>
-MYSQL_DATABASE=top500
+MYSQL_DATABASE=top500   # Keep as top500 to match db/01_schema.sql
 MYSQL_USER=<app-user>
 MYSQL_PASSWORD=<strong-app-password>
 WEB_PORT=3000

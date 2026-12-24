@@ -218,9 +218,12 @@ router.get('/:id', async (req, res, next) => {
       };
     }).reverse();
 
+    const hasHistoryAnomaly = enrichedHistory.some((row) => row.isRawAnomaly);
+
     res.render('system_detail', {
       summary,
-      history: enrichedHistory
+      history: enrichedHistory,
+      hasHistoryAnomaly
     });
   } catch (err) {
     next(err);

@@ -113,9 +113,9 @@ h1, h2, h3, h4, h5, h6,
 .exec-nav-link {
   color: #cbdcd8;
   text-decoration: none;
-  font-size: 0.82rem;
+  font-size: 0.80rem;
   font-weight: 600;
-  padding: 6px 11px;
+  padding: 6px 9px;
   border-radius: 8px;
   white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -133,7 +133,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .exec-search {
-  max-width: 250px;
+  max-width: 210px;
   width: 100%;
 }
 
@@ -484,6 +484,12 @@ h1, h2, h3, h4, h5, h6,
   border-radius: 9px;
   color: var(--ink);
   font-size: 0.86rem;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
 }
 
 .form-control:focus,

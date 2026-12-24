@@ -37,7 +37,7 @@
       <option value="{{this.SystemID}}">{{this.label}}</option>
       {{/each}}
     </datalist>
-    <div id="compare-results" class="mt-3" {{#if defaultA}}hx-get="/systems/compare?sysA={{defaultA}}&amp;sysB={{defaultB}}" hx-trigger="load"{{/if}}></div>
+    <div id="compare-results" class="mt-3" {{#if defaultA}}hx-get="/systems/compare?sysA={{defaultA}}&amp;sysB={{defaultB}}" hx-target="this" hx-trigger="load"{{/if}}></div>
   </div>
 </div>
 

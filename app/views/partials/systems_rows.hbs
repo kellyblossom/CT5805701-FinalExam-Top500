@@ -23,6 +23,7 @@
 {{/each}}
 {{#if hasMore}}
 <tr hx-get="/systems/search?q={{encodedKeyword}}&amp;offset={{nextOffset}}"
+    hx-target="this"
     hx-trigger="revealed"
     hx-swap="outerHTML">
   <td colspan="8" class="text-center text-muted py-3 small">

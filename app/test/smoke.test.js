@@ -365,6 +365,7 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     const first = await get('/systems/search?offset=0', HX);
     assert.equal(first.status, 200);
     assert.match(first.text, /hx-trigger="revealed"/);
+    assert.match(first.text, /hx-target="this"/);
     assert.match(first.text, /offset=30/);
     assert.match(first.text, /Total matched:/);
 
@@ -468,6 +469,7 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     assert.equal(systemsPage.status, 200);
     const bytes = Buffer.byteLength(systemsPage.text);
     assert.ok(bytes < 70000, `/systems HTML too large: ${bytes} bytes`);
+    assert.match(systemsPage.text, /id="compare-results"[^>]*hx-target="this"/);
     assert.match(systemsPage.text, /data-pick-slot="a"/);
     assert.match(systemsPage.text, /data-pick-slot="b"/);
   });
@@ -488,5 +490,6 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     assert.equal(anomaly.status, 200);
     assert.match(anomaly.text, /Sugon TC6000/);
     assert.match(anomaly.text, /Rmax &gt; Rpeak/);
+    assert.match(anomaly.text, /In the official source TSV/);
   });
 });
