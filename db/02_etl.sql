@@ -50,7 +50,7 @@ IGNORE 1 LINES
 -- PHASE 2: TRANSFORM — Clean whitespace and standardize inconsistent labels
 -- -----------------------------------------------------------------------------
 
--- Trim leading/trailing whitespace from all textual columns (e.g., trailing spaces in Computer specs)
+-- Trim leading/trailing whitespace (and strip any trailing CR for Windows CRLF safety)
 UPDATE staging_top500
 SET Manufacturer = TRIM(Manufacturer),
     Computer     = TRIM(Computer),
@@ -58,7 +58,7 @@ SET Manufacturer = TRIM(Manufacturer),
     Segment      = TRIM(Segment),
     Site         = TRIM(Site),
     Region       = TRIM(Region),
-    Continent    = TRIM(Continent);
+    Continent    = TRIM(TRIM(TRAILING '\r' FROM Continent));
 
 -- Map legacy numeric Segment codes from Lists 57-60 (2018-2019) to canonical text labels
 -- Verified via SystemID continuity across 2019-11 -> 2020-06 lists
