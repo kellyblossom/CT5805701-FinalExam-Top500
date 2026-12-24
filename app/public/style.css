@@ -113,9 +113,9 @@ h1, h2, h3, h4, h5, h6,
 .exec-nav-link {
   color: #cbdcd8;
   text-decoration: none;
-  font-size: 0.79rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  padding: 6px 8px;
+  padding: 6px 11px;
   border-radius: 8px;
   white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -609,7 +609,7 @@ h1, h2, h3, h4, h5, h6,
 
 @media (min-width: 992px) {
   .exec-nav { flex-wrap: nowrap; }
-  .exec-search { max-width: 170px; }
+  .exec-search { max-width: 205px; }
 }
 
 @media (max-width: 991.98px) {

@@ -405,8 +405,12 @@ describe('E2E Tests — Infrastructure, HTMX 4.0.1, Requirements 1–6, Boundari
     const shell = await get('/');
     assert.equal(shell.status, 200);
     assert.match(shell.text, /<script src="\/client\.js"/);
+    assert.ok(!shell.text.includes('1. Rpeak'), 'Navbar should not contain numbered homework labels');
     const inlineScripts = [...shell.text.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/gi)];
     assert.equal(inlineScripts.length, 0, 'Shell must contain zero inline <script> tags under strict CSP');
+
+    const overviewCheck = await get('/overview', HX);
+    assert.ok(!overviewCheck.text.includes('Requirement 1') && !overviewCheck.text.includes('Creative Feature'), 'Overview should use domain labels, not homework labels');
 
     const pages = ['/overview', '/regions', '/continents', '/sites', '/segments', '/ranks', '/systems'];
     for (const p of pages) {
