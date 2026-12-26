@@ -298,18 +298,6 @@ h1, h2, h3, h4, h5, h6,
   color: var(--spruce-950);
 }
 
-.btn-spruce {
-  background: var(--spruce-900);
-  border: 1px solid var(--spruce-900);
-  color: #ffffff;
-}
-
-.btn-spruce:hover {
-  background: var(--spruce-800);
-  border-color: var(--spruce-800);
-  color: #ffffff;
-}
-
 .btn-outline-teal, .btn-outline-primary {
   color: var(--spruce-700);
   border: 1.5px solid var(--mint-border);
@@ -526,8 +514,11 @@ h1, h2, h3, h4, h5, h6,
 
 /* ---------------- Badges, Pills & Bars ---------------- */
 .text-teal { color: var(--spruce-700) !important; }
+.text-mint { color: var(--mint) !important; }
+.text-spruce { color: var(--spruce-900) !important; }
 .text-muted { color: var(--muted) !important; }
 .bg-teal-soft { background: var(--mint-soft) !important; }
+.kpi-value-compact { font-size: 1.1rem; }
 
 .rank-pill {
   display: inline-block;
@@ -540,6 +531,11 @@ h1, h2, h3, h4, h5, h6,
   font-weight: 600;
   font-size: 0.78rem;
   text-align: center;
+}
+
+.rank-pill-lg {
+  font-size: 1rem;
+  padding: 6px 18px;
 }
 
 .share-track {

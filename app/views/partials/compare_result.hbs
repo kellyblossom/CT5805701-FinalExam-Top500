@@ -67,8 +67,8 @@
       </tr>
       <tr>
         <td class="fw-semibold">Site / Segment / Vendor</td>
-        <td>{{a.SiteName}} <span class="badge bg-light text-dark border">{{a.SegmentName}}</span><div class="small text-muted">{{a.ManufacturerName}}</div></td>
-        <td>{{b.SiteName}} <span class="badge bg-light text-dark border">{{b.SegmentName}}</span><div class="small text-muted">{{b.ManufacturerName}}</div></td>
+        <td><a href="/sites/{{a.SiteID}}" hx-push-url="true" class="text-decoration-none text-teal fw-medium">{{a.SiteName}}</a> <span class="badge bg-light text-dark border">{{a.SegmentName}}</span><div class="small text-muted">{{a.ManufacturerName}}</div></td>
+        <td><a href="/sites/{{b.SiteID}}" hx-push-url="true" class="text-decoration-none text-teal fw-medium">{{b.SiteName}}</a> <span class="badge bg-light text-dark border">{{b.SegmentName}}</span><div class="small text-muted">{{b.ManufacturerName}}</div></td>
       </tr>
     </tbody>
   </table>

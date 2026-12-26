@@ -47,10 +47,6 @@ app.engine('hbs', engine({
         maximumFractionDigits: d
       });
     },
-    fmtInt: (val) => {
-      if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
-      return Math.round(Number(val)).toLocaleString('en-US');
-    },
     eq: (a, b) => String(a) === String(b),
     pct: (part, total) => {
       const p = Number(part);
@@ -71,8 +67,7 @@ app.engine('hbs', engine({
       if (diff > 0) return 'badge-up';
       if (diff < 0) return 'badge-down';
       return 'badge-flat';
-    },
-    listLabel: (listId, year, month) => formatListLabel(listId, year, month)
+    }
   }
 }));
 app.set('view engine', 'hbs');
@@ -196,7 +191,7 @@ async function renderOverview(req, res, next) {
 app.get('/', renderOverview);
 app.get('/overview', renderOverview);
 
-// Feature routers will be mounted below in atomic commits (Req 1–6)
+// Mount feature routers
 app.use('/systems', require('./routes/systems'));
 app.use('/ranks', require('./routes/ranks'));
 app.use('/segments', require('./routes/segments'));

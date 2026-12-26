@@ -71,10 +71,18 @@ async function getSystemSummary(pool, systemId) {
       LatestManufacturer AS ManufacturerName,
       LatestSegment      AS SegmentName,
       LatestSite         AS SiteName,
-      LatestCountry      AS CountryName
+      LatestCountry      AS CountryName,
+      (
+        SELECT r.SiteID
+        FROM Rankings r
+        JOIN Lists l ON l.ListID = r.ListID
+        WHERE r.SystemID = ?
+        ORDER BY l.ListYear DESC, l.ListMonth DESC, r.RankPos ASC
+        LIMIT 1
+      ) AS SiteID
     FROM v_SystemSummary
     WHERE SystemID = ?
-  `, [systemId]);
+  `, [systemId, systemId]);
 
   if (!sys) return null;
 
